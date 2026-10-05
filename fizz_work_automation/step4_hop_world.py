@@ -1,5 +1,3 @@
-import json
-import os
 import sys
 import time
 
@@ -7,129 +5,147 @@ import cv2
 import numpy as np
 import pyautogui
 
+from osrs_layout import find_window, focus, get_regions, grab
+
 pyautogui.FAILSAFE = True  # slam the mouse into a corner to abort
 
-CONFIG_FILE = "chat_line_roi.json"
+# CHANGED: no more chat/green logic. We watch the top-left corner of the game view instead.
+STRIP_W, STRIP_H = 260, 36   # area (anchored at the game region's top-left) to inspect
 
-# Green of the game-tip text (HSV, OpenCV scale). Tune with: python step4_hop_world.py --monitor
-GREEN_LOWER = np.array([40, 100, 60])
-GREEN_UPPER = np.array([85, 255, 255])
-GREEN_MIN_PIXELS = 40      # green pixels needed in the bottom line to count as "tip visible"
-CHANGE_THRESHOLD = 4.0     # mean abs pixel diff that counts as "the line changed"
+# Box widths in px, from your screenshots: "Please wait..." ~78, "Loading - please wait." ~129.
+# Tune these with --monitor.
+PLEASE_MIN_W = 55
+LOADING_MIN_W = 105
 
-START_TIMEOUT = 6          # seconds to see the hop message after pressing the hotkey
-FINISH_TIMEOUT = 30        # seconds to wait for the tip after the hop started
-POLL = 0.2
-SETTLE = 1.5               # let the scene render after the tip appears
-
-
-# ---------- screen helpers ----------
-def grab(roi):
-    """roi = (left, top, width, height) in screen pixels."""
-    shot = pyautogui.screenshot(region=roi)
-    return cv2.cvtColor(np.array(shot), cv2.COLOR_RGB2BGR)
+START_TIMEOUT = 6     # seconds to see ANY box after the hotkey (else the hop didn't start)
+TOTAL_TIMEOUT = 30    # seconds for the whole hop
+ABSENT_POLLS = 3      # consecutive polls without the Loading box = it really vanished
+SETTLE = 1.0          # extra wait so players/tags render after the scene loads
+POLL = 0.05           # the Loading box can be brief, so poll fast
 
 
-def green_pixels(img):
-    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
-    return cv2.countNonZero(cv2.inRange(hsv, GREEN_LOWER, GREEN_UPPER))
+# ADDED: finds the black box with white text and returns its width (0 if none)
+def tooltip_box_width(img):
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    dark = (gray < 25).astype(np.uint8) * 255
+    contours, _ = cv2.findContours(dark, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    best = 0
+    for c in contours:
+        x, y, w, h = cv2.boundingRect(c)
+        if w < 40 or not (12 <= h <= 26):    # box-shaped, one text line tall
+            continue
+        box = gray[y:y + h, x:x + w]
+        has_text = (box > 200).sum() >= 15   # white text pixels inside
+        mostly_black = (box < 25).mean() > 0.6
+        if has_text and mostly_black:        # rejects plain dark scene areas
+            best = max(best, w)
+    return best
 
 
-def line_changed(a, b):
-    return float(cv2.absdiff(a, b).mean()) > CHANGE_THRESHOLD
+def classify(w):
+    if w >= LOADING_MIN_W:
+        return "loading"
+    if w >= PLEASE_MIN_W:
+        return "please"
+    return None
 
 
-# ---------- one-time calibration ----------
-def calibrate():
-    """Drag a tight box around the BOTTOM chat line only (the last line of text)."""
-    full = pyautogui.screenshot()
-    img = cv2.cvtColor(np.array(full), cv2.COLOR_RGB2BGR)
-
-    scale = min(1.0, 1400 / img.shape[1])  # shrink for display if the screen is big
-    shown = cv2.resize(img, None, fx=scale, fy=scale)
-
-    x, y, w, h = cv2.selectROI("Select the bottom chat line, then press ENTER", shown)
-    cv2.destroyAllWindows()
-    if w == 0 or h == 0:
-        print("[ERROR] No region selected.")
-        return
-
-    roi = [int(x / scale), int(y / scale), int(w / scale), int(h / scale)]
-    with open(CONFIG_FILE, "w") as f:
-        json.dump(roi, f)
-    print(f"[OK] Saved chat line region: {roi}")
-
-
-def load_roi():
-    if not os.path.exists(CONFIG_FILE):
-        print("[ERROR] Run with --calibrate first.")
-        sys.exit(1)
-    with open(CONFIG_FILE) as f:
-        return tuple(json.load(f))
-
-
-# ---------- live tuning tool ----------
-def monitor(roi):
-    """Prints green-pixel count and change amount live. Hop manually and watch the numbers."""
-    print("Hop manually and watch the numbers. Ctrl+C to stop.")
-    prev = grab(roi)
+def send_hop_hotkey():
+    keys = ("ctrl", "shift")
     try:
-        while True:
-            cur = grab(roi)
-            diff = float(cv2.absdiff(cur, prev).mean())
-            print(f"green={green_pixels(cur):4d}  diff={diff:6.2f}", end="\r")
-            prev = cur
-            time.sleep(POLL)
-    except KeyboardInterrupt:
-        print()
+        for k in keys:
+            pyautogui.keyDown(k)
+        time.sleep(0.05)
+        pyautogui.press("right")
+        time.sleep(0.05)
+    finally:
+        for k in reversed(keys):   # never leave Ctrl/Shift stuck down
+            pyautogui.keyUp(k)
 
 
-# ---------- the actual logic ----------
-def hop_world(roi):
-    """Returns True only if we saw: line change (hop started) -> green tip (hop finished)."""
-    baseline = grab(roi)
+def get_strip():
+    game, _ = get_regions()        # recomputed from the window's current position
+    return (game[0], game[1], STRIP_W, STRIP_H)
+
+
+def hop_world():
+    win = find_window()
+    if win is None:
+        print("[FAIL] RuneLite window not found.")
+        return False
+    focus(win)
+    strip = get_strip()
+
+    # ADDED: don't start while an old box is still showing, or we'd misread it
+    t = time.time()
+    while classify(tooltip_box_width(grab(strip))) and time.time() - t < 10:
+        time.sleep(POLL)
 
     print("[ACTION] Sending hop hotkey...")
-    pyautogui.hotkey('ctrl', 'shift', 'right')
-
-    # Phase 1: the line must change AND have no green (the "Quick-hopping" message)
+    send_hop_hotkey()
     t0 = time.time()
-    started = False
-    while time.time() - t0 < START_TIMEOUT:
-        cur = grab(roi)
-        if line_changed(cur, baseline) and green_pixels(cur) < GREEN_MIN_PIXELS:
-            started = True
-            break
+
+    state = "WAIT_START"    # -> WAIT_LOADING -> LOADING -> done
+    absent = 0
+    max_w = 0
+
+    while True:
+        elapsed = time.time() - t0
+        w = tooltip_box_width(grab(strip))
+        kind = classify(w)
+        max_w = max(max_w, w)
+
+        if elapsed > TOTAL_TIMEOUT:
+            print(f"[FAIL] Timed out in state {state} (widest box seen: {max_w}px).")
+            return False
+
+        if state == "WAIT_START":
+            if kind == "loading":
+                state = "LOADING"
+                print("[..] Loading box seen.")
+            elif kind == "please":
+                state = "WAIT_LOADING"
+                print("[..] 'Please wait...' seen, waiting for the loading box...")
+            elif elapsed > START_TIMEOUT:
+                print(f"[FAIL] Hop never started (widest box seen: {max_w}px). "
+                      "Check focus / combat / hotkey / width thresholds.")
+                return False
+
+        elif state == "WAIT_LOADING":
+            if kind == "loading":
+                state = "LOADING"
+                print("[..] Loading box seen, waiting for it to vanish...")
+
+        elif state == "LOADING":
+            absent = 0 if kind == "loading" else absent + 1
+            if absent >= ABSENT_POLLS:
+                time.sleep(SETTLE)
+                print(f"[OK] Hop complete in {time.time() - t0:.1f}s")
+                return True
+
         time.sleep(POLL)
 
-    if not started:
-        print("[FAIL] Hop never started (focus? combat? hotkey unset?)")
-        return False
-    print("[..] Hop started, waiting for the game tip...")
 
-    # Phase 2: green tip text appears (require 2 consecutive hits to ignore flicker)
-    t1 = time.time()
-    hits = 0
-    while time.time() - t1 < FINISH_TIMEOUT:
-        cur = grab(roi)
-        hits = hits + 1 if green_pixels(cur) >= GREEN_MIN_PIXELS else 0
-        if hits >= 2:
-            time.sleep(SETTLE)
-            print(f"[OK] Hop complete in {time.time() - t0:.1f}s")
-            return True
-        time.sleep(POLL)
-
-    print("[FAIL] Timed out waiting for the game tip.")
-    return False
+# ADDED: prints the live box width whenever it changes, so you can tune the thresholds
+def monitor():
+    strip = get_strip()
+    print(f"Watching {strip}. Hop manually (Ctrl+Shift+Right in-game). Ctrl+C to stop.")
+    last = -99
+    try:
+        while True:
+            w = tooltip_box_width(grab(strip))
+            if abs(w - last) > 3:
+                print(f"{time.strftime('%H:%M:%S')}  box width={w:3d}  -> {classify(w) or 'none'}")
+                last = w
+            time.sleep(POLL)
+    except KeyboardInterrupt:
+        pass
 
 
 if __name__ == "__main__":
-    if "--calibrate" in sys.argv:
-        calibrate()
-    elif "--monitor" in sys.argv:
-        monitor(load_roi())
+    if "--monitor" in sys.argv:
+        monitor()
     else:
-        roi = load_roi()
-        print("Focus the RuneLite window now. Starting in 5s...")
-        time.sleep(5)
-        hop_world(roi)
+        print("Starting in 3s (Ctrl+C or slam the mouse into a corner to abort)...")
+        time.sleep(3)
+        sys.exit(0 if hop_world() else 1)
