@@ -1,0 +1,142 @@
+2026-10-05 17:49:59  [START] running. Ctrl+C or slam the mouse into a screen corner to stop.
+2026-10-05 17:50:00  [LOOP] 1 player tag(s) | checked list: 0
+2026-10-05 17:50:00  [WORLD] 1 player(s): OK, checking them
+2026-10-05 17:50:00  [CLICK] player 37569c95 attempt 1/2 at (316, 281)
+2026-10-05 17:50:03  [RESULT] name changed, border = WHITE -> player 37569c95 added to checked list
+2026-10-05 17:50:04  [LOOP] 1 player tag(s) | checked list: 1
+2026-10-05 17:50:04  [CLICK] player 6181226d attempt 1/2 at (316, 283)
+2026-10-05 17:50:07  [WARN] scouting window changed, but no name box contains the change
+2026-10-05 17:50:07  [RESULT] no name change (1 in a row)
+2026-10-05 17:50:08  [LOOP] 1 player tag(s) | checked list: 1
+2026-10-05 17:50:08  [CLICK] player 6181226d attempt 2/2 at (316, 290)
+2026-10-05 17:50:10  [WARN] scouting window changed, but no name box contains the change
+2026-10-05 17:50:10  [RESULT] no name change (2 in a row)
+2026-10-05 17:50:11  [LOOP] 1 player tag(s) | checked list: 1
+2026-10-05 17:50:11  [HOP] reason: everyone visible is checked or skipped
+2026-10-05 17:50:11  [HOP] sending hotkey...
+2026-10-05 17:50:20  [HOP] OK in 7.6s
+2026-10-05 17:50:20  [LOOP] 0 player tag(s) | checked list: 1
+2026-10-05 17:50:20  [HOP] reason: nobody in this world
+2026-10-05 17:50:20  [HOP] sending hotkey...
+2026-10-05 17:50:29  [HOP] OK in 8.0s
+2026-10-05 17:50:29  [LOOP] 0 player tag(s) | checked list: 1
+2026-10-05 17:50:29  [HOP] reason: nobody in this world
+2026-10-05 17:50:29  [HOP] sending hotkey...
+2026-10-05 17:50:38  [HOP] OK in 8.7s
+2026-10-05 17:50:39  [LOOP] 8 player tag(s) | checked list: 1
+2026-10-05 17:50:39  [HOP] reason: too many players (8 > 5)
+2026-10-05 17:50:39  [HOP] sending hotkey...
+2026-10-05 17:50:47  [HOP] OK in 8.0s
+2026-10-05 17:50:48  [LOOP] 1 player tag(s) | checked list: 1
+2026-10-05 17:50:48  [WORLD] 1 player(s): OK, checking them
+2026-10-05 17:50:48  [CLICK] player e6da915d attempt 1/2 at (317, 277)
+2026-10-05 17:50:51  [RESULT] name changed, border = GREEN -> player e6da915d added to checked list
+2026-10-05 17:50:51  [ALERT] TARGET FOUND: green border! Bot stopped. The right-click menu is still open on the player.
+2026-10-05 17:50:51  [ALERT] bot is PAUSED (no clicks, no hops). The alarm repeats until you press Ctrl+C.
+2026-10-05 17:50:58  [STOP] stopped by you (Ctrl+C).
+2026-10-05 17:51:39  [START] running. Ctrl+C or slam the mouse into a screen corner to stop.
+2026-10-05 17:51:39  [LOOP] 1 player tag(s) | checked list: 0
+2026-10-05 17:51:39  [WORLD] 1 player(s): OK, checking them
+2026-10-05 17:51:39  [CLICK] player e6da915d attempt 1/2 at (317, 277)
+2026-10-05 17:51:42  [WARN] scouting window changed, but no name box contains the change
+2026-10-05 17:51:42  [RESULT] no name change (1 in a row)
+2026-10-05 17:51:43  [LOOP] 1 player tag(s) | checked list: 0
+2026-10-05 17:51:43  [CLICK] player e6da915d attempt 2/2 at (317, 284)
+2026-10-05 17:51:47  [RESULT] no name change (2 in a row)
+2026-10-05 17:51:48  [LOOP] 1 player tag(s) | checked list: 0
+2026-10-05 17:51:48  [HOP] reason: everyone visible is checked or skipped
+2026-10-05 17:51:48  [HOP] sending hotkey...
+2026-10-05 17:51:56  [HOP] OK in 7.7s
+2026-10-05 17:51:57  [LOOP] 1 player tag(s) | checked list: 0
+2026-10-05 17:51:57  [WORLD] 1 player(s): OK, checking them
+2026-10-05 17:51:57  [CLICK] player c6a834c4 attempt 1/2 at (291, 305)
+2026-10-05 17:52:00  [RESULT] name changed, border = WHITE -> player c6a834c4 added to checked list
+2026-10-05 17:52:01  [LOOP] 1 player tag(s) | checked list: 1
+2026-10-05 17:52:01  [HOP] reason: everyone visible is checked or skipped
+2026-10-05 17:52:01  [HOP] sending hotkey...
+2026-10-05 17:52:10  [HOP] OK in 8.2s
+2026-10-05 17:52:10  [LOOP] 2 player tag(s) | checked list: 1
+2026-10-05 17:52:10  [WORLD] 2 player(s): OK, checking them
+2026-10-05 17:52:10  [CLICK] player 4a87e16c attempt 1/2 at (295, 258)
+2026-10-05 17:52:13  [RESULT] name changed, border = WHITE -> player 4a87e16c added to checked list
+2026-10-05 17:52:14  [LOOP] 2 player tag(s) | checked list: 2
+2026-10-05 17:52:14  [CLICK] player c967849d attempt 1/2 at (285, 354)
+2026-10-05 17:52:18  [RESULT] no name change (1 in a row)
+2026-10-05 17:52:20  [LOOP] 2 player tag(s) | checked list: 2
+2026-10-05 17:52:20  [CLICK] player c967849d attempt 2/2 at (285, 361)
+2026-10-05 17:52:24  [RESULT] no name change (2 in a row)
+2026-10-05 17:52:25  [LOOP] 2 player tag(s) | checked list: 2
+2026-10-05 17:52:25  [HOP] reason: everyone visible is checked or skipped
+2026-10-05 17:52:25  [HOP] sending hotkey...
+2026-10-05 17:52:32  [HOP] OK in 7.3s
+2026-10-05 17:52:33  [LOOP] 0 player tag(s) | checked list: 2
+2026-10-05 17:52:33  [HOP] reason: nobody in this world
+2026-10-05 17:52:33  [HOP] sending hotkey...
+2026-10-05 17:52:34  [STOP] stopped by you (Ctrl+C).
+2026-10-05 17:52:55  [START] running. Ctrl+C or slam the mouse into a screen corner to stop.
+2026-10-05 17:52:56  [LOOP] 0 player tag(s) | checked list: 0
+2026-10-05 17:52:56  [HOP] reason: nobody in this world
+2026-10-05 17:52:56  [HOP] sending hotkey...
+2026-10-05 17:53:02  [HOP] FAIL: hop never started (widest box seen: 0px)
+2026-10-05 17:53:02  [WARN] hop failed (1/3)
+2026-10-05 17:53:03  [LOOP] 0 player tag(s) | checked list: 0
+2026-10-05 17:53:03  [HOP] reason: nobody in this world
+2026-10-05 17:53:03  [HOP] sending hotkey...
+2026-10-05 17:53:10  [HOP] FAIL: hop never started (widest box seen: 0px)
+2026-10-05 17:53:10  [WARN] hop failed (2/3)
+2026-10-05 17:53:10  [LOOP] 0 player tag(s) | checked list: 0
+2026-10-05 17:53:10  [HOP] reason: nobody in this world
+2026-10-05 17:53:10  [HOP] sending hotkey...
+2026-10-05 17:53:18  [HOP] OK in 7.2s
+2026-10-05 17:53:18  [LOOP] 1 player tag(s) | checked list: 0
+2026-10-05 17:53:18  [WORLD] 1 player(s): OK, checking them
+2026-10-05 17:53:18  [CLICK] player b8913594 attempt 1/2 at (315, 282)
+2026-10-05 17:53:21  [RESULT] name changed, border = WHITE -> player b8913594 added to checked list
+2026-10-05 17:53:22  [LOOP] 1 player tag(s) | checked list: 1
+2026-10-05 17:53:22  [HOP] reason: everyone visible is checked or skipped
+2026-10-05 17:53:22  [HOP] sending hotkey...
+2026-10-05 17:53:30  [HOP] OK in 7.6s
+2026-10-05 17:53:31  [LOOP] 0 player tag(s) | checked list: 1
+2026-10-05 17:53:31  [HOP] reason: nobody in this world
+2026-10-05 17:53:31  [HOP] sending hotkey...
+2026-10-05 17:53:40  [HOP] OK in 8.6s
+2026-10-05 17:53:41  [LOOP] 2 player tag(s) | checked list: 1
+2026-10-05 17:53:41  [WORLD] 2 player(s): OK, checking them
+2026-10-05 17:53:41  [CLICK] player a3f02a73 attempt 1/2 at (316, 281)
+2026-10-05 17:53:43  [RESULT] name changed, border = GREEN -> player a3f02a73 added to checked list
+2026-10-05 17:53:43  [ALERT] TARGET FOUND: green border! Bot stopped. The right-click menu is still open on the player.
+2026-10-05 17:53:43  [ALERT] bot is PAUSED (no clicks, no hops). The alarm repeats until you press Ctrl+C.
+2026-10-05 17:53:50  [STOP] stopped by you (Ctrl+C).
+2026-10-05 18:03:55  [START] running. Ctrl+C or slam the mouse into a screen corner to stop.
+2026-10-05 18:03:56  [LOOP] 7 player tag(s) | checked list: 0
+2026-10-05 18:03:56  [HOP] reason: too many players (7 > 5)
+2026-10-05 18:03:56  [HOP] sending hotkey...
+2026-10-05 18:04:03  [HOP] OK in 7.5s
+2026-10-05 18:04:04  [LOOP] 1 player tag(s) | checked list: 0
+2026-10-05 18:04:04  [WORLD] 1 player(s): OK, checking them
+2026-10-05 18:04:04  [CLICK] player 02cc4f32 attempt 1/2 at (315, 282)
+2026-10-05 18:04:08  [RESULT] no name change (1 in a row)
+2026-10-05 18:04:09  [LOOP] 1 player tag(s) | checked list: 0
+2026-10-05 18:04:09  [CLICK] player 02cc4f32 attempt 2/2 at (315, 289)
+2026-10-05 18:04:09  [STOP] fail-safe triggered (mouse in a corner). Exiting.
+2026-10-05 18:04:23  [START] running. Ctrl+C or slam the mouse into a screen corner to stop.
+2026-10-05 18:04:24  [LOOP] 1 player tag(s) | checked list: 0
+2026-10-05 18:04:24  [WORLD] 1 player(s): OK, checking them
+2026-10-05 18:04:24  [CLICK] player 02cc4f32 attempt 1/2 at (315, 282)
+2026-10-05 18:04:28  [RESULT] name changed, border = WHITE -> player 02cc4f32 added to checked list
+2026-10-05 18:04:29  [LOOP] 1 player tag(s) | checked list: 1
+2026-10-05 18:04:29  [HOP] reason: everyone visible is checked or skipped
+2026-10-05 18:04:29  [HOP] sending hotkey...
+2026-10-05 18:04:37  [HOP] OK in 6.9s
+2026-10-05 18:04:37  [LOOP] 0 player tag(s) | checked list: 1
+2026-10-05 18:04:37  [HOP] reason: nobody in this world
+2026-10-05 18:04:37  [HOP] sending hotkey...
+2026-10-05 18:04:46  [HOP] OK in 8.4s
+2026-10-05 18:04:47  [LOOP] 1 player tag(s) | checked list: 1
+2026-10-05 18:04:47  [WORLD] 1 player(s): OK, checking them
+2026-10-05 18:04:47  [CLICK] player 946717dd attempt 1/2 at (229, 234)
+2026-10-05 18:04:50  [RESULT] name changed, border = RED -> player 946717dd added to checked list
+2026-10-05 18:04:52  [LOOP] 1 player tag(s) | checked list: 2
+2026-10-05 18:04:52  [HOP] reason: everyone visible is checked or skipped
+2026-10-05 18:04:52  [HOP] sending hotkey...
+2026-10-05 18:04:56  [STOP] stopped by you (Ctrl+C).
