@@ -846,3 +846,66 @@
 2026-10-05 18:32:42  [ALERT] TARGET FOUND: green border! Bot stopped. The right-click menu is still open on the player.
 2026-10-05 18:32:42  [ALERT] bot is PAUSED (no clicks, no hops). The alarm repeats until you press Ctrl+C.
 2026-10-05 18:32:48  [STOP] stopped by you (Ctrl+C).
+2026-10-05 18:49:24  [START] running. Ctrl+C or slam the mouse into a screen corner to stop.
+2026-10-05 18:49:24  [START] rules: hop if players < 1 or > 5; OCR names ON
+2026-10-05 18:49:24  [LOOP] 2 player tag(s) on screen | checked list size: 0
+2026-10-05 18:49:24  [SEE]  tag 97ef41f0 at x=186 y=63  -> attempts 0/2
+2026-10-05 18:49:24  [SEE]  tag 1b86495b at x=213 y=231  -> attempts 0/2
+2026-10-05 18:49:24  [WORLD] 2 player(s) = within the limit, I will check them one by one
+2026-10-05 18:49:24  [OCR] not available (ModuleNotFoundError: No module named 'pytesseract'). Names will show '?'. Install Tesseract + 'pip install pytesseract', or set OCR_ENABLED = False.
+2026-10-05 18:49:24  [CLICK] checking '?' (tag 97ef41f0) attempt 1/2, double right-click at (264, 179)
+2026-10-05 18:49:25  [WAIT] watching the scouting window for up to 3.0s ...
+2026-10-05 18:49:28  [RESULT] NO name change for '?' (tag 97ef41f0) -> moving on (1 in a row)
+2026-10-05 18:49:29  [LOOP] 1 player tag(s) on screen | checked list size: 0
+2026-10-05 18:49:29  [SEE]  tag 1b86495b at x=213 y=231  -> attempts 0/2
+2026-10-05 18:49:29  [CLICK] checking '?' (tag 1b86495b) attempt 1/2, double right-click at (284, 348)
+2026-10-05 18:49:30  [WAIT] watching the scouting window for up to 3.0s ...
+2026-10-05 18:49:32  [WARN] scouting window changed, but no name box contains the change
+2026-10-05 18:49:32  [RESULT] NO name change for '?' (tag 1b86495b) -> moving on (2 in a row)
+2026-10-05 18:49:33  [LOOP] 2 player tag(s) on screen | checked list size: 0
+2026-10-05 18:49:33  [SEE]  tag c99d300d at x=242 y=119  -> attempts 0/2
+2026-10-05 18:49:33  [SEE]  tag 1b86495b at x=213 y=231  -> attempts 1/2
+2026-10-05 18:49:33  [CLICK] checking '?' (tag c99d300d) attempt 1/2, double right-click at (320, 235)
+2026-10-05 18:49:34  [WAIT] watching the scouting window for up to 3.0s ...
+2026-10-05 18:49:36  +--------------------------- PLAYER CHECKED ---------------------------
+2026-10-05 18:49:36  | #1  (world #1)   tag id: c99d300d
+2026-10-05 18:49:36  | name in GAME (above head)  : ?
+2026-10-05 18:49:36  | name in SCOUTING window    : ?
+2026-10-05 18:49:36  | names compare              : unknown
+2026-10-05 18:49:36  | border color               : GREEN   (changed pixels in box: 1195)
+2026-10-05 18:49:36  | totals so far              : {'green': 1}
+2026-10-05 18:49:36  +----------------------------------------------------------------------
+2026-10-05 18:49:36  [ALERT] TARGET FOUND: green border! Bot stopped. The right-click menu is still open on the player.
+2026-10-05 18:49:36  [ALERT] bot is PAUSED (no clicks, no hops). The alarm repeats until you press Ctrl+C.
+2026-10-05 18:49:42  [STOP] stopped by you (Ctrl+C).
+2026-10-05 18:52:05  [START] running. Ctrl+C or slam the mouse into a screen corner to stop.
+2026-10-05 18:52:05  [START] rules: hop if players < 1 or > 5; OCR names ON
+2026-10-05 18:52:06  [LOOP] 3 player tag(s) on screen | checked list size: 0
+2026-10-05 18:52:06  [SEE]  tag abd78e19 at x=137 y=171  -> attempts 0/2
+2026-10-05 18:52:06  [SEE]  tag 839cd47e at x=240 y=213  -> attempts 0/2
+2026-10-05 18:52:06  [WORLD] 3 player(s) = within the limit, I will check them one by one
+2026-10-05 18:52:06  [OCR] not available (ModuleNotFoundError: No module named 'pytesseract'). Names will show '?'. Install Tesseract + 'pip install pytesseract', or set OCR_ENABLED = False.
+2026-10-05 18:52:06  [CLICK] checking '?' (tag abd78e19) attempt 1/2, double right-click at (222, 291)
+2026-10-05 18:52:07  [WAIT] watching the scouting window for up to 3.0s ...
+2026-10-05 18:52:10  [RESULT] NO name change for '?' (tag abd78e19) -> moving on (1 in a row)
+2026-10-05 18:52:11  [LOOP] 3 player tag(s) on screen | checked list size: 0
+2026-10-05 18:52:11  [SEE]  tag 35c1b776 at x=137 y=173  -> attempts 0/2
+2026-10-05 18:52:11  [SEE]  tag 839cd47e at x=240 y=213  -> attempts 0/2
+2026-10-05 18:52:11  [SEE]  tag d25ff3b9 at x=212 y=233  -> attempts 0/2
+2026-10-05 18:52:11  [CLICK] checking '?' (tag 35c1b776) attempt 1/2, double right-click at (190, 291)
+2026-10-05 18:52:12  [WAIT] watching the scouting window for up to 3.0s ...
+2026-10-05 18:52:14  +--------------------------- PLAYER CHECKED ---------------------------
+2026-10-05 18:52:14  | #1  (world #1)   tag id: 35c1b776
+2026-10-05 18:52:14  | name in GAME (above head)  : ?
+2026-10-05 18:52:14  | name in SCOUTING window    : ?
+2026-10-05 18:52:14  | names compare              : unknown
+2026-10-05 18:52:14  | border color               : RED   (changed pixels in box: 1143)
+2026-10-05 18:52:14  | totals so far              : {'red': 1}
+2026-10-05 18:52:14  +----------------------------------------------------------------------
+2026-10-05 18:52:14  [NEXT] red border -> not the target, next player
+2026-10-05 18:52:16  [LOOP] 3 player tag(s) on screen | checked list size: 1
+2026-10-05 18:52:16  [SEE]  tag 35c1b776 at x=137 y=173  -> ALREADY CHECKED
+2026-10-05 18:52:16  [SEE]  tag 839cd47e at x=240 y=213  -> attempts 0/2
+2026-10-05 18:52:16  [SEE]  tag d25ff3b9 at x=212 y=233  -> attempts 0/2
+2026-10-05 18:52:16  [CLICK] checking '?' (tag 839cd47e) attempt 1/2, double right-click at (311, 331)
+2026-10-05 18:52:16  [STOP] fail-safe triggered (mouse in a corner). Exiting.
