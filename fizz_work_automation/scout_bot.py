@@ -1,5 +1,7 @@
 # =====================================================================================
-#  scout_bot.py  -  steps 1-6 in ONE file
+#  scout_bot.py  -  steps 1-6 in ONE file   (VERSION 2: verbose + name logging)
+#
+#  Everything marked  "# NEW:"  or  "# CHANGED:"  is what I modified this time.
 #
 #  YOUR RULES:
 #   1. Count the players on screen (cyan name tags).
@@ -12,7 +14,7 @@
 #   5. No name change -> next player.   Nobody left to check -> hop.
 #   6. Anything unexpected -> ALARM and stop.
 #
-#  MODES (all in this one file):
+#  MODES:
 #   python scout_bot.py                real loop (5 s countdown first)
 #   python scout_bot.py --show         STEP 1  live view of GAME_REGION (press q to quit)
 #   python scout_bot.py --step2        STEP 2  show detected cyan tags + mask (any key closes)
@@ -23,10 +25,13 @@
 #   python scout_bot.py --record-hop   STEP 4  record a hop you do by hand (+ montage image)
 #   python scout_bot.py --step5        STEP 5  list the scouting window's boxes + colors
 #   python scout_bot.py --watch-scout  STEP 5  click players by hand; prints name changes + color
+#   python scout_bot.py --ocr-test     NEW:    test whether name reading (OCR) works on your screen
 #   python scout_bot.py --alarm-test   test the alarm sound and push notification
 # =====================================================================================
 
+import csv                      # NEW: for checks.csv
 import ctypes
+import difflib                  # NEW: compares the two names
 import hashlib
 import json
 import os
@@ -46,6 +51,7 @@ pyautogui.FAILSAFE = True   # slam the mouse into a screen corner = emergency st
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))   # output files go next to this script
 LOG_FILE = os.path.join(BASE_DIR, "scout_log.txt")      # everything printed is also saved here
+CHECKS_CSV = os.path.join(BASE_DIR, "checks.csv")       # NEW: one row per checked player
 
 
 # =====================================================================================
@@ -53,80 +59,86 @@ LOG_FILE = os.path.join(BASE_DIR, "scout_log.txt")      # everything printed is 
 # =====================================================================================
 
 # ---- screen regions, (x, y, width, height) in SCREEN pixels --------------------------
-GAME_REGION = (38, 90, 515, 335)      # STEP 1: the game viewport (top-left must be its corner)
-SCOUT_REGION = (29, 596, 465, 373)    # STEP 5: the scouting window with the name boxes
+GAME_REGION = (38, 90, 515, 335)
+SCOUT_REGION = (29, 596, 465, 373)
 
-# Your own name tag, if it ever shows, would be counted/clicked. Give its area in GAME-region
-# coordinates (x, y, w, h) to ignore it. None = off (your tag isn't shown right now).
 SELF_TAG_REGION = None
 
 # ---- player counting rules (STEP 6) --------------------------------------------------
 MAX_PLAYERS = 5                # MORE than this -> hop (exactly 5 is checked)
-MIN_PLAYERS = 1                # FEWER than this (i.e. nobody) -> hop
-RECHECK_COUNT_EVERY_LOOP = False   # False: count once on arrival. True: re-apply the rule every loop.
-COUNT_SAMPLES = 3              # frames used per count (median = ignores flicker)
-COUNT_GAP = 0.15               # seconds between those frames
+MIN_PLAYERS = 1
+RECHECK_COUNT_EVERY_LOOP = False
+COUNT_SAMPLES = 3
+COUNT_GAP = 0.15
 
 # ---- cyan tag detection (STEP 2) -----------------------------------------------------
-CYAN_LOWER = (85, 120, 150)    # HSV lower bound of the tag color
-CYAN_UPPER = (98, 255, 255)    # HSV upper bound
-MERGE_KERNEL = (9, 3)          # horizontal blur width that merges letters into one name blob
-TAG_MIN_W, TAG_MAX_W = 15, 140     # allowed tag width in px (exclusive)
-TAG_MIN_H, TAG_MAX_H = 5, 25       # allowed tag height in px (exclusive)
-TAG_MIN_PIXELS = 15            # real cyan pixels needed inside a blob (rejects specks)
+CYAN_LOWER = (85, 120, 150)
+CYAN_UPPER = (98, 255, 255)
+MERGE_KERNEL = (9, 3)
+TAG_MIN_W, TAG_MAX_W = 15, 140
+TAG_MIN_H, TAG_MAX_H = 5, 25
+TAG_MIN_PIXELS = 15
 
 # ---- clicking (STEP 3) ---------------------------------------------------------------
-CLICK_OFFSETS_Y = (15, 22)     # px below the tag's BOTTOM edge: attempt 1, attempt 2, ...
-MAX_ATTEMPTS_PER_PLAYER = 2    # tries per player per world (1 = never retry). Uses the offsets above.
-RIGHT_CLICKS = 2               # your "double right-click"
-MOVE_DURATION = 0.15           # seconds the mouse takes to glide to the target
-CLICK_GAP = 0.05               # seconds between the two right-clicks
-CLICK_EDGE_MARGIN = 6          # never click closer than this to the viewport edge (stay off the chat/UI)
-CHECK_PAUSE = 0.3              # pause after finishing one player
+CLICK_OFFSETS_Y = (15, 22)
+MAX_ATTEMPTS_PER_PLAYER = 2
+RIGHT_CLICKS = 2
+MOVE_DURATION = 0.15
+CLICK_GAP = 0.05
+CLICK_EDGE_MARGIN = 6
+CHECK_PAUSE = 0.3
 
 # ---- scouting window / name change (STEP 5) ------------------------------------------
-COLOR_RANGES = {               # HSV ranges of the name-box border colors
+COLOR_RANGES = {
     "green": [((35, 50, 50), (85, 255, 255))],
     "red":   [((0, 100, 50), (15, 255, 255)), ((165, 100, 50), (180, 255, 255))],
     "white": [((0, 0, 170), (180, 50, 255))],
 }
-ENTRY_MIN_W = 120              # a name box is at least this wide (px)
-ENTRY_MIN_H, ENTRY_MAX_H = 20, 60  # and this tall
-SCOUT_WAIT = 3.0               # max seconds to wait for a name change after the clicks
-SCOUT_POLL = 0.1               # how often to look at the scouting window
-SCOUT_SETTLE = 1.5             # max seconds to wait for the new name to finish drawing
-PIXEL_DIFF = 40               # a pixel counts as "changed" if any color channel moved more than this
-MIN_CHANGED_PIXELS = 30        # changed pixels needed (inside one name box) to call it a name change
+ENTRY_MIN_W = 120
+ENTRY_MIN_H, ENTRY_MAX_H = 20, 60
+SCOUT_WAIT = 3.0
+SCOUT_POLL = 0.1
+SCOUT_SETTLE = 1.5
+PIXEL_DIFF = 40
+MIN_CHANGED_PIXELS = 30
 
 # ---- world hopping (STEP 4) ----------------------------------------------------------
-HOP_MODIFIERS = ("ctrl", "shift")  # keys held while pressing the main key
-HOP_KEY = "right"                  # main key  (Ctrl+Shift+Right = RuneLite quick-hop next world)
-STRIP = (GAME_REGION[0], GAME_REGION[1], 260, 36)  # top-left of the game view, where the black boxes appear
-FOCUS_CLICK = None             # optional (x, y) on RuneLite's TITLE BAR to click for focus. Never the game view.
-PLEASE_MIN_W = 55              # box narrower than this = nothing; "Please wait..." is ~78 px
-LOADING_MIN_W = 105            # box at least this wide = "Loading - please wait." (~129 px)
-START_TIMEOUT = 6              # seconds to see ANY box after the hotkey, else the hop didn't start
-TOTAL_TIMEOUT = 30             # seconds allowed for one whole hop
-ABSENT_POLLS = 3               # polls in a row without the Loading box = it is really gone
-SETTLE = 1.0                   # extra wait after loading so players render
-POLL = 0.05                    # how often the hop watcher looks (fast: the Loading box can be brief)
+HOP_MODIFIERS = ("ctrl", "shift")
+HOP_KEY = "right"
+STRIP = (GAME_REGION[0], GAME_REGION[1], 260, 36)
+FOCUS_CLICK = None
+PLEASE_MIN_W = 55
+LOADING_MIN_W = 105
+START_TIMEOUT = 6
+TOTAL_TIMEOUT = 30
+ABSENT_POLLS = 3
+SETTLE = 1.0
+POLL = 0.05
 
-# ---- safety limits: crossing one raises the ALARM and pauses the bot -----------------
-MAX_FAILED_HOPS = 3            # hops that failed in a row
-MAX_NO_CHANGE_STREAK = 10      # clicks in a row with no name change
-MAX_HOPS_WITHOUT_CHECK = 60    # hops in a row without clicking a single player
-BLACK_SCREEN_MEAN = 3          # average brightness below this = black screen (disconnected session?)
+# ---- safety limits -------------------------------------------------------------------
+MAX_FAILED_HOPS = 3
+MAX_NO_CHANGE_STREAK = 10
+MAX_HOPS_WITHOUT_CHECK = 60
+BLACK_SCREEN_MEAN = 3
 
 # ---- notification --------------------------------------------------------------------
-ALARM_FILE = ""                # path to a .wav (built in) or .mp3/.ogg (needs: pip install pygame). "" = beeps
-ALARM_REPEAT_SECONDS = 3       # pause between alarm repeats
-ALARM_MAX_PLAY_SECONDS = 10    # cut each playback after this long
-RENOTIFY_SECONDS = 300         # re-send the push message this often while waiting for you
-DISCORD_WEBHOOK_URL = ""       # optional: Discord channel > Integrations > Webhooks > copy URL
-NTFY_TOPIC = ""                # optional: ntfy.sh topic (use a long random name; install the ntfy phone app)
+ALARM_FILE = ""
+ALARM_REPEAT_SECONDS = 3
+ALARM_MAX_PLAY_SECONDS = 10
+RENOTIFY_SECONDS = 300
+DISCORD_WEBHOOK_URL = ""
+NTFY_TOPIC = ""
 
 # ---- extras --------------------------------------------------------------------------
-SAVE_TAG_CROPS = True          # save each checked player's tag image to ./checked_tags/ (so you can read names)
+SAVE_TAG_CROPS = True
+
+# ---- NEW: name reading (OCR) + evidence ------------------------------------------------
+# OCR needs:  1) install Tesseract for Windows   2) pip install pytesseract
+# If it is missing, the bot still works: it just shows "?" for names and relies on the images.
+OCR_ENABLED = True
+TESSERACT_CMD = ""             # e.g. r"C:\Program Files\Tesseract-OCR\tesseract.exe"  ("" = found automatically)
+NAME_MATCH_RATIO = 0.6         # 0..1: how similar the two names must be to count as "MATCH"
+SAVE_EVIDENCE = True           # NEW: save ./evidence/<time>_<id>_<color>.png (game tag + scouting box side by side)
 
 
 # =====================================================================================
@@ -134,12 +146,10 @@ SAVE_TAG_CROPS = True          # save each checked player's tag image to ./check
 # =====================================================================================
 
 def out(name):
-    """Path of an output file next to this script."""
     return os.path.join(BASE_DIR, name)
 
 
 def log(msg):
-    """Print with a timestamp AND append to scout_log.txt (for reviewing a 24/7 run)."""
     line = f"{time.strftime('%Y-%m-%d %H:%M:%S')}  {msg}"
     print(line, flush=True)
     try:
@@ -150,11 +160,10 @@ def log(msg):
 
 
 # =====================================================================================
-#  NOTIFICATIONS (alarm sound + optional push message)
+#  NOTIFICATIONS
 # =====================================================================================
 
 def push_notify(message):
-    """Optional phone/desktop push via Discord webhook and/or ntfy.sh. Never raises."""
     try:
         if DISCORD_WEBHOOK_URL:
             data = json.dumps({"content": message}).encode("utf-8")
@@ -172,19 +181,18 @@ def push_notify(message):
 
 
 def play_alarm_once():
-    """Plays ALARM_FILE (up to ALARM_MAX_PLAY_SECONDS). Falls back to beeps if that fails."""
     if ALARM_FILE and os.path.exists(ALARM_FILE):
         ext = os.path.splitext(ALARM_FILE)[1].lower()
         try:
-            if ext == ".wav":                                   # .wav: built into Windows
+            if ext == ".wav":
                 import winsound
                 with wave.open(ALARM_FILE, "rb") as w:
                     length = w.getnframes() / float(w.getframerate())
                 winsound.PlaySound(ALARM_FILE, winsound.SND_FILENAME | winsound.SND_ASYNC)
                 time.sleep(min(length + 0.2, ALARM_MAX_PLAY_SECONDS))
-                winsound.PlaySound(None, winsound.SND_PURGE)    # stop if it's longer than the max
+                winsound.PlaySound(None, winsound.SND_PURGE)
                 return
-            import pygame                                       # .mp3/.ogg: needs pip install pygame
+            import pygame
             if not pygame.mixer.get_init():
                 pygame.mixer.init()
             pygame.mixer.music.load(ALARM_FILE)
@@ -196,7 +204,7 @@ def play_alarm_once():
             return
         except Exception as e:
             log(f"[ALARM] could not play {ALARM_FILE}: {e}  (using beeps instead)")
-    try:                                                        # fallback: 4 beeps
+    try:
         import winsound
         for _ in range(4):
             winsound.Beep(1300, 250)
@@ -206,7 +214,6 @@ def play_alarm_once():
 
 
 def alert_and_wait(reason):
-    """STOPS the bot: sends a push, then repeats the alarm until YOU press Ctrl+C. Never returns."""
     log(f"[ALERT] {reason}")
     push_notify(f"[scout bot] {reason}")
     log("[ALERT] bot is PAUSED (no clicks, no hops). The alarm repeats until you press Ctrl+C.")
@@ -220,17 +227,15 @@ def alert_and_wait(reason):
 
 
 # =====================================================================================
-#  STEP 1 (step1_capture.py) - screen capture
+#  STEP 1 - screen capture
 # =====================================================================================
 
 def grab(region):
-    """Screenshot of region=(x, y, w, h) as an OpenCV (BGR) image.  [STEP 1 capture_region]"""
     shot = pyautogui.screenshot(region=region)
     return cv2.cvtColor(np.array(shot), cv2.COLOR_RGB2BGR)
 
 
 def live_view():
-    """STEP 1 as a mode: live window of GAME_REGION. Use it to check the region. Press q to quit."""
     while True:
         cv2.imshow("Game View", grab(GAME_REGION))
         if cv2.waitKey(1) == ord("q"):
@@ -239,17 +244,79 @@ def live_view():
 
 
 def ensure_screen_alive():
-    """Unexpected-state check: a black game area usually means the remote session disconnected."""
     if grab(GAME_REGION).mean() < BLACK_SCREEN_MEAN:
         alert_and_wait("GAME_REGION is black (remote session disconnected? game closed? wrong region?)")
 
 
 # =====================================================================================
-#  STEP 2 (step2_detect_cyan.py) - find the cyan player name tags
+#  NEW: NAME READING (OCR) - best effort. Never crashes the bot.
+# =====================================================================================
+
+_ocr_warned = False
+
+
+def ocr_text(img, use_cyan_mask=False):
+    """NEW: Tries to read the text in a small image. Returns '' if OCR is off/missing/unreadable.
+    use_cyan_mask=True is for the GAME tag (keeps only the cyan letters -> much cleaner)."""
+    global _ocr_warned
+    if not OCR_ENABLED:
+        return ""
+    try:
+        import pytesseract
+        if TESSERACT_CMD:
+            pytesseract.pytesseract.tesseract_cmd = TESSERACT_CMD
+        if use_cyan_mask:
+            gray = cyan_mask(img)                                   # letters white, rest black
+        else:
+            gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+        gray = cv2.resize(gray, None, fx=4, fy=4, interpolation=cv2.INTER_CUBIC)   # tiny font -> bigger
+        _, th = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+        if th.mean() < 127:                                         # tesseract likes dark text on white
+            th = 255 - th
+        th = cv2.copyMakeBorder(th, 10, 10, 10, 10, cv2.BORDER_CONSTANT, value=255)
+        text = pytesseract.image_to_string(
+            th, config="--psm 7 -c tessedit_char_whitelist=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-\\ ")
+        return " ".join(text.split())
+    except Exception as e:
+        if not _ocr_warned:
+            log(f"[OCR] not available ({type(e).__name__}: {e}). Names will show '?'. "
+                "Install Tesseract + 'pip install pytesseract', or set OCR_ENABLED = False.")
+            _ocr_warned = True
+        return ""
+
+
+def norm_name(s):
+    """NEW: lower-case letters/digits only, so 'Bob_123' and 'bob 123' compare equal."""
+    return "".join(ch for ch in s.lower() if ch.isalnum())
+
+
+def compare_names(a, b):
+    """NEW: returns 'MATCH', 'DIFFERENT' or 'unknown' (when one of the names could not be read)."""
+    a, b = norm_name(a), norm_name(b)
+    if not a or not b:
+        return "unknown"
+    return "MATCH" if difflib.SequenceMatcher(None, a, b).ratio() >= NAME_MATCH_RATIO else "DIFFERENT"
+
+
+def ocr_test():
+    """NEW mode: shows what OCR reads from the tags on screen and from the scouting boxes."""
+    tags = find_cyan_name_tags(grab(GAME_REGION))
+    log(f"[OCR-TEST] {len(tags)} game tag(s):")
+    for t in tags:
+        log(f"   id {t['id']}  OCR reads: '{ocr_text(t['img'], True) or '?'}'")
+    scout = grab(SCOUT_REGION)
+    entries = find_entries(scout)
+    log(f"[OCR-TEST] {len(entries)} scouting box(es):")
+    for (x, y, w, h, color) in entries:
+        log(f"   {color:5s} box OCR reads: '{ocr_text(scout[y:y + h, x:x + w]) or '?'}'")
+    log("[OCR-TEST] If most names are '?' or garbage, tell me and we tune it. The evidence images still work.")
+
+
+# =====================================================================================
+#  STEP 2 - find the cyan player name tags
 # =====================================================================================
 
 def cyan_mask(image):
-    """White where a pixel is tag-cyan.  [STEP 2 build_cyan_mask]"""
     hsv = cv2.cvtColor(image, cv2.COLOR_BGR2HSV)
     return cv2.inRange(hsv, np.array(CYAN_LOWER), np.array(CYAN_UPPER))
 
@@ -260,15 +327,7 @@ def _inside(px, py, region):
 
 
 def find_cyan_name_tags(image):
-    """Returns a list of tags: {"id", "box": (x, y, w, h) in game-region coords, "img": crop}.
-    [STEP 2 find_cyan_name_tags] plus a per-player "id".
-
-    "id" = hash of the tag's own cyan pixels. The game draws the same name with identical pixels
-    wherever the player stands, so the same name always gives the same id. That is how a player
-    is recognised again after moving, or in another world (no OCR needed)."""
     mask = cyan_mask(image)
-    # NO morphological "open" here: it would erase the 1px-wide letter strokes (step 2 lesson).
-    # Wide horizontal dilation glues the letters of one name into one blob.
     merged = cv2.dilate(mask, cv2.getStructuringElement(cv2.MORPH_RECT, MERGE_KERNEL))
     contours, _ = cv2.findContours(merged, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
 
@@ -276,23 +335,22 @@ def find_cyan_name_tags(image):
     for cnt in contours:
         x, y, w, h = cv2.boundingRect(cnt)
         if not (TAG_MIN_W < w < TAG_MAX_W and TAG_MIN_H < h < TAG_MAX_H):
-            continue                                            # wrong size for a name tag
+            continue
         crop_mask = mask[y:y + h, x:x + w]
         if cv2.countNonZero(crop_mask) < TAG_MIN_PIXELS:
-            continue                                            # too few real cyan pixels = a speck
+            continue
         if SELF_TAG_REGION and _inside(x + w // 2, y + h // 2, SELF_TAG_REGION):
-            continue                                            # your own tag
-        ys, xs = np.nonzero(crop_mask)                          # tight crop around the letters only
+            continue
+        ys, xs = np.nonzero(crop_mask)
         tight = crop_mask[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
         ident = hashlib.md5(tight.tobytes() + str(tight.shape).encode()).hexdigest()[:8]
         tags.append({"id": ident, "box": (x, y, w, h), "img": image[y:y + h, x:x + w].copy()})
 
-    tags.sort(key=lambda t: (t["box"][1], t["box"][0]))         # top to bottom, then left to right
+    tags.sort(key=lambda t: (t["box"][1], t["box"][0]))
     return tags
 
 
 def preview_tags():
-    """STEP 2 as a mode: shows detected tags and the raw mask. Any key closes."""
     frame = grab(GAME_REGION)
     tags = find_cyan_name_tags(frame)
     dbg = frame.copy()
@@ -301,15 +359,13 @@ def preview_tags():
         cv2.rectangle(dbg, (x, y), (x + w, y + h), (0, 255, 0), 1)
         cv2.putText(dbg, t["id"][:4], (x, y - 3), cv2.FONT_HERSHEY_SIMPLEX, 0.4, (0, 255, 255), 1)
     cv2.imshow("Detected Cyan Tags", dbg)
-    cv2.imshow("Raw cyan mask", cyan_mask(frame))               # empty = color range is wrong
+    cv2.imshow("Raw cyan mask", cyan_mask(frame))
     log(f"[STEP2] found {len(tags)} tag(s): {[t['id'] for t in tags]}")
     cv2.waitKey(0)
     cv2.destroyAllWindows()
 
 
 def detect_players():
-    """Counts players robustly. Returns (tags_from_latest_frame, median_count).
-    The COUNT decides hop/no-hop (median ignores flicker); the LATEST tags give fresh click positions."""
     frames = []
     for _ in range(COUNT_SAMPLES):
         frames.append(find_cyan_name_tags(grab(GAME_REGION)))
@@ -319,26 +375,22 @@ def detect_players():
 
 
 # =====================================================================================
-#  STEP 3 (step3_click_simulation.py) - where and how to click
+#  STEP 3 - where and how to click
 # =====================================================================================
 
 def click_point(tag, attempt):
-    """Tag box (game-region coords) -> absolute SCREEN point on the player's body.
-    [STEP 3 tag_to_click_point]. Later attempts use a different height (CLICK_OFFSETS_Y)."""
     x, y, w, h = tag["box"]
     offset = CLICK_OFFSETS_Y[min(attempt, len(CLICK_OFFSETS_Y) - 1)]
     return GAME_REGION[0] + x + w // 2, GAME_REGION[1] + y + h + offset
 
 
 def point_in_game(px, py):
-    """True if the point is safely inside the viewport (never click the chat/UI below it)."""
     gx, gy, gw, gh = GAME_REGION
     m = CLICK_EDGE_MARGIN
     return gx + m <= px <= gx + gw - m and gy + m <= py <= gy + gh - m
 
 
 def double_right_click(px, py):
-    """Glide to the point and right-click RIGHT_CLICKS times. [STEP 6 double_right_click]"""
     pyautogui.moveTo(px, py, duration=MOVE_DURATION)
     time.sleep(0.05)
     for _ in range(RIGHT_CLICKS):
@@ -347,7 +399,6 @@ def double_right_click(px, py):
 
 
 def park_mouse(px, py):
-    """Move to the viewport corner farthest from the click, so the right-click menu closes."""
     gx, gy, gw, gh = GAME_REGION
     m = 30
     corners = [(gx + m, gy + m), (gx + gw - m, gy + m), (gx + m, gy + gh - m), (gx + gw - m, gy + gh - m)]
@@ -357,7 +408,6 @@ def park_mouse(px, py):
 
 
 def dry_run():
-    """STEP 3 as a mode: detect and show what WOULD happen. No clicks, no hops."""
     tags, count = detect_players()
     log(f"[DRY] {count} tag(s), ids: {[t['id'] for t in tags]}")
     if count < MIN_PLAYERS:
@@ -369,10 +419,10 @@ def dry_run():
     frame = grab(GAME_REGION)
     for t in tags:
         x, y, w, h = t["box"]
-        cv2.rectangle(frame, (x, y), (x + w, y + h), (0, 255, 0), 1)          # green = tag
+        cv2.rectangle(frame, (x, y), (x + w, y + h), (0, 255, 0), 1)
         px, py = click_point(t, 0)
         cv2.drawMarker(frame, (px - GAME_REGION[0], py - GAME_REGION[1]),
-                       (0, 0, 255), cv2.MARKER_CROSS, 10, 1)                  # red cross = click point
+                       (0, 0, 255), cv2.MARKER_CROSS, 10, 1)
     cv2.imwrite(out("dry_detection.png"), frame)
     log(f"[DRY] saved dry_detection.png. Scouting window boxes right now: "
         f"{[e[4] for e in find_entries(grab(SCOUT_REGION))]}")
@@ -383,7 +433,6 @@ def dry_run():
 
 
 def click_test():
-    """STEP 3 as a mode: ONE real double right-click on the first player (to prove clicks work)."""
     tags, _ = detect_players()
     if not tags:
         log("[CLICKTEST] no tags visible")
@@ -398,13 +447,12 @@ def click_test():
 
 
 # =====================================================================================
-#  STEP 4 (step4_hop_world.py) - hop to the next world and wait until it has loaded
+#  STEP 4 - hop to the next world and wait until it has loaded
 # =====================================================================================
 
-# ---- sending keys with SendInput. pyautogui's arrow key did NOT work on your VPS, this does ----
 user32 = ctypes.windll.user32
 INPUT_KEYBOARD = 1
-KEYEVENTF_EXTENDEDKEY = 0x0001     # required for arrow keys
+KEYEVENTF_EXTENDEDKEY = 0x0001
 KEYEVENTF_KEYUP = 0x0002
 MAPVK_VK_TO_VSC = 0
 VK = {"ctrl": 0x11, "shift": 0x10, "left": 0x25, "up": 0x26, "right": 0x27, "down": 0x28}
@@ -426,7 +474,7 @@ class HARDWAREINPUT(ctypes.Structure):
     _fields_ = [("uMsg", wintypes.DWORD), ("wParamL", wintypes.WORD), ("wParamH", wintypes.WORD)]
 
 
-class _U(ctypes.Union):            # all three members are needed or sizeof(INPUT) is wrong
+class _U(ctypes.Union):
     _fields_ = [("mi", MOUSEINPUT), ("ki", KEYBDINPUT), ("hi", HARDWAREINPUT)]
 
 
@@ -435,7 +483,6 @@ class INPUT(ctypes.Structure):
 
 
 def _vk(name):
-    """Key name -> Windows virtual-key code. Letters/digits work too (e.g. "h")."""
     if name in VK:
         return VK[name]
     if len(name) == 1:
@@ -444,7 +491,6 @@ def _vk(name):
 
 
 def _send_key(vk, up=False):
-    """One key event with scan code + extended flag for arrows (what a real keyboard sends)."""
     scan = user32.MapVirtualKeyW(vk, MAPVK_VK_TO_VSC)
     flags = KEYEVENTF_KEYUP if up else 0
     if vk in EXTENDED_VKS:
@@ -454,37 +500,34 @@ def _send_key(vk, up=False):
 
 
 def send_hop_hotkey():
-    """Press and release the hop combo (Ctrl+Shift+Right)."""
     seq = [_vk(k) for k in HOP_MODIFIERS] + [_vk(HOP_KEY)]
     try:
         for vk in seq:
             _send_key(vk)
             time.sleep(0.05)
-        time.sleep(0.15)                      # hold briefly, like a human
+        time.sleep(0.15)
     finally:
-        for vk in reversed(seq):              # ALWAYS release, so Ctrl/Shift never stay stuck down
+        for vk in reversed(seq):
             _send_key(vk, up=True)
             time.sleep(0.05)
 
 
 def tooltip_box_width(img):
-    """Width in px of the black box with white text ("Please wait..." etc.) in img; 0 if none."""
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     dark = (gray < 25).astype(np.uint8) * 255
     contours, _ = cv2.findContours(dark, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     best = 0
     for c in contours:
         x, y, w, h = cv2.boundingRect(c)
-        if w < 40 or not (12 <= h <= 26):     # must be box-shaped and one text line tall
+        if w < 40 or not (12 <= h <= 26):
             continue
         box = gray[y:y + h, x:x + w]
-        if (box > 200).sum() >= 15 and (box < 25).mean() > 0.6:   # white text inside, mostly black
+        if (box > 200).sum() >= 15 and (box < 25).mean() > 0.6:
             best = max(best, w)
     return best
 
 
 def classify_box(w):
-    """Box width -> "loading" (wide), "please" (narrow) or None."""
     if w >= LOADING_MIN_W:
         return "loading"
     if w >= PLEASE_MIN_W:
@@ -493,23 +536,21 @@ def classify_box(w):
 
 
 def hop_world():
-    """Hop and wait until the new world has loaded. Returns True on success.
-    Sequence: "Please wait..." -> (login screen) -> "Loading - please wait." -> gone = DONE.
-    The Loading box must be SEEN first: the login screen between the two also shows no box."""
+    """Hop and wait until the new world has loaded. Returns True on success."""
     if FOCUS_CLICK:
         pyautogui.click(*FOCUS_CLICK)
         time.sleep(0.3)
 
-    t = time.time()                           # don't start while an old box is still showing
+    t = time.time()
     while classify_box(tooltip_box_width(grab(STRIP))) and time.time() - t < 10:
         time.sleep(POLL)
 
-    log("[HOP] sending hotkey...")
+    log("[HOP] sending hotkey (Ctrl+Shift+Right)...")
     send_hop_hotkey()
     t0 = time.time()
-    state = "WAIT_START"                      # WAIT_START -> WAIT_LOADING -> LOADING -> done
+    state = "WAIT_START"
     absent = 0
-    max_w = 0                                 # widest box seen (shown in failure messages)
+    max_w = 0
 
     while True:
         elapsed = time.time() - t0
@@ -524,17 +565,21 @@ def hop_world():
         if state == "WAIT_START":
             if kind == "loading":
                 state = "LOADING"
+                log("[HOP] saw 'Loading - please wait.' box")          # CHANGED: more detail
             elif kind == "please":
                 state = "WAIT_LOADING"
+                log("[HOP] saw 'Please wait...' box, waiting for 'Loading' box")   # CHANGED
             elif elapsed > START_TIMEOUT:
                 log(f"[HOP] FAIL: hop never started (widest box seen: {max_w}px)")
                 return False
         elif state == "WAIT_LOADING":
             if kind == "loading":
                 state = "LOADING"
+                log("[HOP] saw 'Loading - please wait.' box")          # CHANGED
         elif state == "LOADING":
             absent = 0 if kind == "loading" else absent + 1
             if absent >= ABSENT_POLLS:
+                log("[HOP] 'Loading' box is gone, letting players render...")   # CHANGED
                 time.sleep(SETTLE)
                 log(f"[HOP] OK in {time.time() - t0:.1f}s")
                 return True
@@ -542,7 +587,6 @@ def hop_world():
 
 
 def monitor_hop():
-    """STEP 4 mode: prints the live box width. Hop by hand and watch the numbers."""
     log(f"[MONITOR] watching {STRIP}. Hop by hand. Ctrl+C to stop.")
     last = -99
     while True:
@@ -554,7 +598,6 @@ def monitor_hop():
 
 
 def record_hop(seconds=20):
-    """STEP 4 mode: records box widths + a 1 fps screenshot montage while YOU hop by hand."""
     log(f"[RECORD] {seconds}s. Hop by hand within the next 20 s.")
     time.sleep(2)
     t0, last_w, next_frame, frames = time.time(), -99, 0.0, []
@@ -582,11 +625,10 @@ def record_hop(seconds=20):
 
 
 # =====================================================================================
-#  STEP 5 (step5_check_border_color.py) - scouting window: name boxes + NAME CHANGE
+#  STEP 5 - scouting window: name boxes + NAME CHANGE
 # =====================================================================================
 
 def color_mask(hsv, ranges):
-    """Union of several HSV ranges (red needs two)."""
     mask = np.zeros(hsv.shape[:2], np.uint8)
     for lo, hi in ranges:
         mask |= cv2.inRange(hsv, np.array(lo), np.array(hi))
@@ -594,35 +636,30 @@ def color_mask(hsv, ranges):
 
 
 def find_entries(img):
-    """Box-shaped colored outlines (the name boxes). Returns [(x, y, w, h, color)] top to bottom.
-    [STEP 5 find_entries, unchanged]"""
     hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
     found = []
     for name, ranges in COLOR_RANGES.items():
-        mask = cv2.dilate(color_mask(hsv, ranges), np.ones((3, 3), np.uint8))   # joins broken borders
+        mask = cv2.dilate(color_mask(hsv, ranges), np.ones((3, 3), np.uint8))
         cnts, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
         for c in cnts:
             x, y, w, h = cv2.boundingRect(c)
-            if w >= ENTRY_MIN_W and ENTRY_MIN_H <= h <= ENTRY_MAX_H:            # name-box-sized only
+            if w >= ENTRY_MIN_W and ENTRY_MIN_H <= h <= ENTRY_MAX_H:
                 found.append((x, y, w, h, name))
     return sorted(found, key=lambda b: b[1])
 
 
 def changed_mask_between(before, after):
-    """Boolean image: True where a pixel changed noticeably between two scouting-window shots."""
     diff = cv2.absdiff(before, after)
     return diff.max(axis=2) > PIXEL_DIFF
 
 
 def wait_for_name_change(before):
-    """After the clicks: watch the scouting window for a change (up to SCOUT_WAIT seconds).
-    Returns (image_after, changed). Waits until the new name stops being redrawn."""
     t0 = time.time()
     while time.time() - t0 < SCOUT_WAIT:
         after = grab(SCOUT_REGION)
         if changed_mask_between(before, after).sum() >= MIN_CHANGED_PIXELS:
             prev, t1 = after, time.time()
-            while time.time() - t1 < SCOUT_SETTLE:          # wait until two shots in a row match
+            while time.time() - t1 < SCOUT_SETTLE:
                 time.sleep(SCOUT_POLL)
                 cur = grab(SCOUT_REGION)
                 if changed_mask_between(prev, cur).sum() < 5:
@@ -634,8 +671,6 @@ def wait_for_name_change(before):
 
 
 def read_changed_entry(before, after):
-    """WHERE did the change happen? Finds the name box holding the most changed pixels.
-    Returns (border_color or None, box or None, all_entries)."""
     changed = changed_mask_between(before, after)
     entries = find_entries(after)
     best = None
@@ -649,7 +684,6 @@ def read_changed_entry(before, after):
 
 
 def save_name_change_debug(before, after, entries, chosen_box, path):
-    """Debug picture: changed pixels red, every box magenta + its color, the chosen box yellow."""
     dbg = after.copy()
     dbg[changed_mask_between(before, after)] = (0, 0, 255)
     for (x, y, w, h, color) in entries:
@@ -662,9 +696,8 @@ def save_name_change_debug(before, after, entries, chosen_box, path):
 
 
 def describe_scout():
-    """STEP 5 as a mode: list the name boxes + colors the script sees right now."""
     img = grab(SCOUT_REGION)
-    cv2.imwrite(out("scout_capture.png"), img)              # RAW capture: open this first
+    cv2.imwrite(out("scout_capture.png"), img)
     entries = find_entries(img)
     dbg = img.copy()
     for (x, y, w, h, name) in entries:
@@ -675,7 +708,6 @@ def describe_scout():
 
 
 def watch_scout():
-    """STEP 5 mode: right-click players BY HAND; prints each name change and which border color."""
     log("[WATCH] watching the scouting window. Check players by hand. Ctrl+C to stop.")
     before = grab(SCOUT_REGION)
     while True:
@@ -688,11 +720,72 @@ def watch_scout():
 
 
 # =====================================================================================
-#  STEP 6 (step6_detection_loop.py) - the main loop that ties everything together
+#  NEW: record every check (terminal block + CSV row + evidence picture)
+# =====================================================================================
+
+def _pad_to_width(img, width):
+    """NEW: pads an image with black on the right so two pictures can be stacked."""
+    if img.shape[1] >= width:
+        return img
+    return cv2.copyMakeBorder(img, 0, 0, 0, width - img.shape[1], cv2.BORDER_CONSTANT, value=(0, 0, 0))
+
+
+def record_check(st, tag, color, scout_box, after, changed_px):
+    """NEW: logs ONE completed check: game name, scouting name, match, border color.
+    Returns (game_name, scout_name, verdict)."""
+    x, y, w, h = scout_box
+    scout_crop = after[y:y + h, x:x + w].copy()
+
+    game_name = ocr_text(tag["img"], use_cyan_mask=True)        # name read from the GAME tag
+    scout_name = ocr_text(scout_crop)                           # name read from the SCOUTING box
+    verdict = compare_names(game_name, scout_name)
+
+    st.total_checked += 1
+    st.color_counts[color] = st.color_counts.get(color, 0) + 1
+
+    # ---- terminal block --------------------------------------------------------------
+    log("+--------------------------- PLAYER CHECKED ---------------------------")
+    log(f"| #{st.total_checked}  (world #{st.worlds_visited})   tag id: {tag['id']}")
+    log(f"| name in GAME (above head)  : {game_name or '?'}")
+    log(f"| name in SCOUTING window    : {scout_name or '?'}")
+    log(f"| names compare              : {verdict}")
+    log(f"| border color               : {color.upper()}   (changed pixels in box: {changed_px})")
+    log(f"| totals so far              : {st.color_counts}")
+    log("+----------------------------------------------------------------------")
+    if verdict == "DIFFERENT":
+        log("[WARN] The two names look DIFFERENT. Possible wrong player or bad OCR. Check the evidence image.")
+
+    # ---- evidence picture: game tag (top) + scouting box (bottom) -----------------------
+    stamp = time.strftime("%Y%m%d_%H%M%S")
+    if SAVE_EVIDENCE:
+        top = cv2.resize(tag["img"], None, fx=4, fy=4, interpolation=cv2.INTER_NEAREST)
+        bot = cv2.resize(scout_crop, None, fx=2, fy=2, interpolation=cv2.INTER_NEAREST)
+        wmax = max(top.shape[1], bot.shape[1])
+        sheet = np.vstack([_pad_to_width(top, wmax), _pad_to_width(bot, wmax)])
+        folder = out("evidence")
+        os.makedirs(folder, exist_ok=True)
+        cv2.imwrite(os.path.join(folder, f"{stamp}_{tag['id']}_{color}.png"), sheet)
+
+    # ---- CSV row (open checks.csv in Excel) ----------------------------------------------
+    new_file = not os.path.exists(CHECKS_CSV)
+    try:
+        with open(CHECKS_CSV, "a", newline="", encoding="utf-8") as f:
+            wr = csv.writer(f)
+            if new_file:
+                wr.writerow(["time", "world_no", "tag_id", "game_name", "scout_name",
+                             "names_compare", "border_color", "changed_pixels"])
+            wr.writerow([time.strftime("%Y-%m-%d %H:%M:%S"), st.worlds_visited, tag["id"],
+                         game_name, scout_name, verdict, color, changed_px])
+    except OSError as e:
+        log(f"[WARN] could not write checks.csv: {e}")
+    return game_name, scout_name, verdict
+
+
+# =====================================================================================
+#  STEP 6 - the main loop
 # =====================================================================================
 
 def remember_tag(tag, color):
-    """Save the player's tag image (with the result color in the file name) so you can read names."""
     if not SAVE_TAG_CROPS:
         return
     folder = out("checked_tags")
@@ -701,8 +794,6 @@ def remember_tag(tag, color):
 
 
 def pick_target(tags, st):
-    """Next player to check: not checked, not out of attempts. Fewest attempts first (a player who
-    failed once waits behind everybody else), then top-most on screen."""
     candidates = [t for t in tags
                   if t["id"] not in st.checked
                   and st.attempts.get(t["id"], 0) < MAX_ATTEMPTS_PER_PLAYER]
@@ -712,13 +803,15 @@ def pick_target(tags, st):
 
 
 def do_hop(reason, st):
-    """Hop, update the counters, raise the alarm if hops keep failing / nobody is ever checked."""
-    log(f"[HOP] reason: {reason}")
+    log(f"[HOP] >>> going to the next world. Reason: {reason}")   # CHANGED: clearer
     if hop_world():
         st.failed_hops = 0
-        st.attempts.clear()              # attempts are per world; the CHECKED list is kept forever
-        st.world_assessed = False        # the new world gets counted again
+        st.attempts.clear()
+        st.world_assessed = False
         st.hops_without_check += 1
+        st.worlds_visited += 1                                    # NEW
+        log(f"[HOP] arrived in world #{st.worlds_visited} of this run. "
+            f"Total checked so far: {st.total_checked}")          # NEW
         if st.hops_without_check >= MAX_HOPS_WITHOUT_CHECK:
             alert_and_wait(f"{st.hops_without_check} hops in a row without checking anyone "
                            "(tags not detected? crowded/empty worlds?)")
@@ -730,7 +823,6 @@ def do_hop(reason, st):
 
 
 def startup_checks():
-    """Unexpected-state checks before the loop starts."""
     if grab(GAME_REGION).mean() < BLACK_SCREEN_MEAN:
         alert_and_wait("GAME_REGION looks black at startup")
     if grab(SCOUT_REGION).mean() < BLACK_SCREEN_MEAN:
@@ -739,19 +831,28 @@ def startup_checks():
 
 def main_loop():
     st = SimpleNamespace(
-        checked=set(),            # ids of players already checked (kept across worlds)
-        attempts={},              # id -> tries in the CURRENT world
-        failed_hops=0,            # consecutive failed hops
-        hops_without_check=0,     # consecutive hops with no player clicked
-        no_change_streak=0,       # consecutive clicks without a name change
-        world_assessed=False,     # True once this world passed the player-count rule
+        checked=set(),
+        attempts={},
+        failed_hops=0,
+        hops_without_check=0,
+        no_change_streak=0,
+        world_assessed=False,
+        worlds_visited=1,         # NEW: counts the world you started in as #1
+        total_checked=0,          # NEW: players checked this run
+        color_counts={},          # NEW: how many white / red / green so far
     )
     log("[START] running. Ctrl+C or slam the mouse into a screen corner to stop.")
+    log(f"[START] rules: hop if players < {MIN_PLAYERS} or > {MAX_PLAYERS}; "
+        f"OCR names {'ON' if OCR_ENABLED else 'OFF'}")             # NEW
 
     while True:
         ensure_screen_alive()
         tags, count = detect_players()
-        log(f"[LOOP] {count} player tag(s) | checked list: {len(st.checked)}")
+        log(f"[LOOP] {count} player tag(s) on screen | checked list size: {len(st.checked)}")
+        for t in tags:                                             # NEW: list what the bot sees
+            state = ("ALREADY CHECKED" if t["id"] in st.checked
+                     else f"attempts {st.attempts.get(t['id'], 0)}/{MAX_ATTEMPTS_PER_PLAYER}")
+            log(f"[SEE]  tag {t['id']} at x={t['box'][0]} y={t['box'][1]}  -> {state}")
 
         # ---- RULES 1-3: count the people -------------------------------------------
         if not st.world_assessed or RECHECK_COUNT_EVERY_LOOP:
@@ -762,19 +863,20 @@ def main_loop():
                 do_hop(f"too many players ({count} > {MAX_PLAYERS})", st)
                 continue
             st.world_assessed = True
-            log(f"[WORLD] {count} player(s): OK, checking them")
+            log(f"[WORLD] {count} player(s) = within the limit, I will check them one by one")   # CHANGED
 
-        if count == 0:                                   # everyone walked out of view
+        if count == 0:
             do_hop("no players visible any more", st)
             continue
-        if not tags:                                     # flicker: median says players, last frame none
+        if not tags:
+            log("[LOOP] flicker (count says players, last frame shows none) - looking again")   # CHANGED
             time.sleep(0.2)
             continue
 
-        # ---- RULE 4: pick the next person (list re-built every loop: players move) ----
+        # ---- RULE 4: pick the next person ---------------------------------------------
         target = pick_target(tags, st)
         if target is None:
-            do_hop("everyone visible is checked or skipped", st)
+            do_hop("everyone visible is checked or out of attempts", st)
             continue
 
         tid = target["id"]
@@ -787,22 +889,26 @@ def main_loop():
 
         # ---- RULE 5: double right-click + look for a NAME CHANGE ----------------------
         st.hops_without_check = 0
-        log(f"[CLICK] player {tid} attempt {attempt + 1}/{MAX_ATTEMPTS_PER_PLAYER} at ({px}, {py})")
-        before = grab(SCOUT_REGION)                      # scouting window BEFORE the click
+        game_name_preview = ocr_text(target["img"], use_cyan_mask=True)   # NEW: name before clicking
+        log(f"[CLICK] checking '{game_name_preview or '?'}' (tag {tid}) "
+            f"attempt {attempt + 1}/{MAX_ATTEMPTS_PER_PLAYER}, double right-click at ({px}, {py})")   # CHANGED
+        before = grab(SCOUT_REGION)
         double_right_click(px, py)
+        log(f"[WAIT] watching the scouting window for up to {SCOUT_WAIT}s ...")   # NEW
         after, changed = wait_for_name_change(before)
 
-        color = None
+        color, box = None, None
         if changed:
             color, box, entries = read_changed_entry(before, after)
-            if color is None:                            # window changed but not inside a name box
+            if color is None:
                 log("[WARN] scouting window changed, but no name box contains the change")
                 save_name_change_debug(before, after, entries, None,
                                        out(time.strftime("debug_unclear_%H%M%S.png")))
 
-        if color is None:                                # RULE: no name change -> next person
+        if color is None:
             st.no_change_streak += 1
-            log(f"[RESULT] no name change ({st.no_change_streak} in a row)")
+            log(f"[RESULT] NO name change for '{game_name_preview or '?'}' (tag {tid}) "
+                f"-> moving on ({st.no_change_streak} in a row)")   # CHANGED
             park_mouse(px, py)
             if st.no_change_streak >= MAX_NO_CHANGE_STREAK:
                 alert_and_wait(f"{st.no_change_streak} clicks in a row without a name change "
@@ -811,18 +917,22 @@ def main_loop():
 
         # ---- RULE 6-8: a name changed inside a box with this border color -------------
         st.no_change_streak = 0
-        st.checked.add(tid)                              # never check this player again
+        st.checked.add(tid)
         remember_tag(target, color)
-        log(f"[RESULT] name changed, border = {color.upper()} -> player {tid} added to checked list")
 
-        if color == "green":                             # TARGET: save evidence and STOP
+        bx, by, bw, bh = box
+        changed_px = int(changed_mask_between(before, after)[by:by + bh, bx:bx + bw].sum())   # NEW
+        record_check(st, target, color, box, after, changed_px)       # NEW: the big report block
+
+        if color == "green":
             stamp = time.strftime("%Y%m%d_%H%M%S")
             cv2.imwrite(out(f"target_{stamp}_scout.png"), after)
             cv2.imwrite(out(f"target_{stamp}_game.png"), grab(GAME_REGION))
             alert_and_wait("TARGET FOUND: green border! Bot stopped. The right-click menu is still open "
-                           "on the player.")             # never returns; Ctrl+C to stop
+                           "on the player.")
 
-        park_mouse(px, py)                               # white / red -> close the menu, next person
+        log(f"[NEXT] {color} border -> not the target, next player")   # NEW
+        park_mouse(px, py)
         time.sleep(CHECK_PAUSE)
 
 
@@ -831,7 +941,6 @@ def main_loop():
 # =====================================================================================
 
 def alarm_test():
-    """Plays the alarm once and sends a push message."""
     log("[ALARM-TEST] playing the alarm once and sending a push message...")
     push_notify("[scout bot] alarm test")
     play_alarm_once()
@@ -841,11 +950,11 @@ def alarm_test():
 def main():
     args = sys.argv[1:]
 
-    # --- debug modes: errors show a normal traceback (no alarm) ---
     modes = {
         "--show": live_view, "--step2": preview_tags, "--dry": dry_run, "--clicktest": click_test,
         "--monitor-hop": monitor_hop, "--record-hop": record_hop, "--step5": describe_scout,
         "--watch-scout": watch_scout, "--alarm-test": alarm_test,
+        "--ocr-test": ocr_test,                                    # NEW
     }
     for flag, fn in modes.items():
         if flag in args:
@@ -856,7 +965,6 @@ def main():
         time.sleep(5)
         sys.exit(0 if hop_world() else 1)
 
-    # --- the real loop: any crash raises the alarm ---
     try:
         print("Click into RuneLite now. Starting in 5 s (slam the mouse into a corner to abort)...")
         time.sleep(5)
