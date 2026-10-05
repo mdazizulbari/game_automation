@@ -3,94 +3,85 @@ import numpy as np
 import pyautogui
 
 # ============================================
-# CONFIGURATION: Game window region
+# CONFIGURATION
 # ============================================
-# (x, y, width, height) - coordinates of your game window
-GAME_REGION = (38, 90, 515, 335)
+GAME_REGION = (38, 90, 515, 335)  # Update to your actual game window
+
+# Load the template image (must be in same folder)
+TEMPLATE_PATH = "tag_template.png"
+
+# Confidence threshold (higher = stricter matching)
+THRESHOLD = 0.75
 
 # ============================================
-# FUNCTION: Capture a specific region of the screen
+# FUNCTIONS
 # ============================================
+
 def capture_region(region):
-    # Take a screenshot of the specified region
+    """Take a screenshot of a specific region"""
     screenshot = pyautogui.screenshot(region=region)
-    # Convert RGB (PyAutoGUI format) to BGR (OpenCV format)
     return cv2.cvtColor(np.array(screenshot), cv2.COLOR_RGB2BGR)
 
-# ============================================
-# FUNCTION: Find all cyan name tags in the image
-# ============================================
-def find_cyan_name_tags(image):
-    # Convert image from BGR color space to HSV color space
-    # HSV = Hue (color), Saturation (intensity), Value (brightness)
-    hsv = cv2.cvtColor(image, cv2.COLOR_BGR2HSV)
+def find_name_tags_with_template(image, template_path, threshold=THRESHOLD):
+    """Use template matching to find all instances of the name tag"""
     
-    # Define LOWER bound for cyan color
-    # Hue: 80-100 (cyan is around 90 in OpenCV's 0-180 scale)
-    # Saturation: 50-255 (allow some color intensity variation)
-    # Value: 150-255 (bright enough to be visible)
-    lower_cyan = np.array([80, 50, 150])
+    # Load the template image
+    template = cv2.imread(template_path, cv2.IMREAD_GRAYSCALE)
     
-    # Define UPPER bound for cyan color
-    # Same hue range, max saturation and value
-    upper_cyan = np.array([100, 255, 255])
-    
-    # Create a mask that highlights only cyan pixels
-    # Pixels within the range become white (255), others black (0)
-    mask = cv2.inRange(hsv, lower_cyan, upper_cyan)
-    
-    # Create a 3x3 kernel (small square) for morphological operations
-    kernel = np.ones((3, 3), np.uint8)
-    
-    # MORPH_OPEN: Remove small noise (tiny white dots)
-    # First erode (shrink), then dilate (grow) to clean up
-    mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel)
-    
-    # MORPH_CLOSE: Fill small holes in the mask
-    # First dilate (grow), then erode (shrink) to connect nearby pixels
-    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel)
-    
-    # Find all contours (connected white regions in the mask)
-    # RETR_EXTERNAL: Only get outer contours (ignore nested shapes)
-    # CHAIN_APPROX_SIMPLE: Compress horizontal/vertical segments
-    contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-    
-    # List to store detected name tag positions
-    candidates = []
-    
-    # Loop through each contour found
-    for cnt in contours:
-        # Get bounding rectangle around the contour
-        x, y, w, h = cv2.boundingRect(cnt)
-        
-        # Filter by size to avoid false positives
-        # Name tags are typically 15-120px wide, 5-25px tall
-        if 15 < w < 120 and 5 < h < 25:
-            candidates.append((x, y, w, h))
-    
-    # Return all detected name tag positions
-    return candidates
+    # If template not found, warn and return empty list
+    if template is None:
+        print(f"[ERROR] Could not load template from '{template_path}'")
+        return []
+
+    # Convert full image to grayscale
+    gray_image = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+
+    # Perform template matching
+    result = cv2.matchTemplate(gray_image, template, cv2.TM_CCOEFF_NORMED)
+
+    # Find locations where confidence exceeds threshold
+    locations = np.where(result >= threshold)
+
+    # Extract matched points
+    points = []
+    template_height, template_width = template.shape
+
+    for y, x in zip(*locations[::-1]):  # Reverse order for x,y
+        center_x = x + template_width // 2
+        center_y = y + template_height // 2
+        points.append((center_x, center_y, x, y, template_width, template_height))
+
+    # Optional: Deduplicate overlapping matches
+    deduplicated_points = []
+    for pt in points:
+        cx, cy, x, y, w, h = pt
+        is_duplicate = False
+        for dp in deduplicated_points:
+            dx, dy = dp[0], dp[1]
+            distance = ((cx - dx) ** 2 + (cy - dy) ** 2) ** 0.5
+            if distance < 10:  # Within 10px considered same
+                is_duplicate = True
+                break
+        if not is_duplicate:
+            deduplicated_points.append(pt)
+
+    return deduplicated_points
 
 # ============================================
 # MAIN EXECUTION
 # ============================================
-# Capture the game window region
+
 frame = capture_region(GAME_REGION)
+matches = find_name_tags_with_template(frame, TEMPLATE_PATH)
 
-# Find all cyan name tags in the captured frame
-candidates = find_cyan_name_tags(frame)
+# Draw rectangles around matches
+for (cx, cy, x, y, w, h) in matches:
+    top_left = (x, y)
+    bottom_right = (x + w, y + h)
+    cv2.rectangle(frame, top_left, bottom_right, (0, 255, 0), 2)
 
-# Draw green rectangles around detected tags for visualization
-for (x, y, w, h) in candidates:
-    # Draw rectangle on the frame
-    # (x, y) = top-left corner, (x+w, y+h) = bottom-right corner
-    # (0, 255, 0) = green color in BGR format, 1 = line thickness
-    cv2.rectangle(frame, (x, y), (x+w, y+h), (0, 255, 0), 1)
-
-# Display the result in a window
-cv2.imshow("Detected Cyan Tags", frame)
-
-# Wait for any key press, then close all windows
-print(f"[INFO] Found {len(candidates)} possible cyan tags.")
+# Show result
+cv2.imshow("Template Matches", frame)
+print(f"[INFO] Found {len(matches)} potential name tags")
 cv2.waitKey(0)
 cv2.destroyAllWindows()
