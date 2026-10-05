@@ -12,16 +12,16 @@ import threading
 # ============================================
 
 # Game window region (x, y, width, height)
-GAME_REGION = (0, 0, 800, 600)  # Adjust to your game window
+GAME_REGION = (38, 93, 515, 335)  # Adjust to your game window
 
 # Scouting window region (the "Scouting by Louten" window)
-SCOUT_REGION = (100, 700, 300, 400)  # Adjust to your scouting window position
+SCOUT_REGION = (29, 596, 465,373)  # Adjust to your scouting window position
 
 # Loading text region (upper left where "Loading - please wait" appears)
 LOADING_REGION = (10, 80, 200, 30)  # Upper left area
 
 # Alarm sound file (optional - if None, uses beep)
-ALARM_SOUND = "alarm.wav"  # Set to None for default beep
+ALARM_SOUND = ""  # Set to None for default beep
 
 # Delay settings (in seconds)
 DELAY_BETWEEN_CLICKS = 0.5
@@ -83,8 +83,8 @@ class SimpleScoutBot:
         print("Hopping to next world...")
         self.checked_players.clear()
         
-        pyautogui.keyDown('right')
-        pyautogui.keyUp('right')
+        pyautogui.keyDown('ctrl', 'shift', 'right')
+        pyautogui.keyUp('ctrl', 'shift', 'right')
         
         self.wait_for_load()
         time.sleep(DELAY_AFTER_HOP)
