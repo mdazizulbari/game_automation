@@ -5,26 +5,38 @@ import cv2
 import numpy as np
 import pyautogui
 
-from osrs_layout import find_window, focus, get_regions, grab
-
 pyautogui.FAILSAFE = True  # slam the mouse into a corner to abort
 
-# CHANGED: no more chat/green logic. We watch the top-left corner of the game view instead.
-STRIP_W, STRIP_H = 260, 36   # area (anchored at the game region's top-left) to inspect
+# CHANGED: same constant as step 1, no window lookup (works on a VPS).
+# Its top-left corner must sit on the game viewport's top-left corner.
+GAME_REGION = (38, 90, 515, 335)   # (x, y, width, height)
+
+# CHANGED: derived from GAME_REGION by calculation, so there is nothing else to calibrate
+STRIP = (GAME_REGION[0], GAME_REGION[1], 260, 36)   # top-left area where the black boxes appear
+
+# ADDED: optional focus click. Set to a point on RuneLite's TITLE BAR (never on the game view,
+# a click there would walk your character), e.g. (GAME_REGION[0] + 250, GAME_REGION[1] - 15).
+# Leave None to click into the game yourself during the countdown.
+FOCUS_CLICK = None
 
 # Box widths in px, from your screenshots: "Please wait..." ~78, "Loading - please wait." ~129.
-# Tune these with --monitor.
+# Tune with --monitor.
 PLEASE_MIN_W = 55
 LOADING_MIN_W = 105
 
-START_TIMEOUT = 6     # seconds to see ANY box after the hotkey (else the hop didn't start)
+START_TIMEOUT = 6     # seconds to see ANY box after the hotkey
 TOTAL_TIMEOUT = 30    # seconds for the whole hop
 ABSENT_POLLS = 3      # consecutive polls without the Loading box = it really vanished
-SETTLE = 1.0          # extra wait so players/tags render after the scene loads
+SETTLE = 1.0          # extra wait so players render after the scene loads
 POLL = 0.05           # the Loading box can be brief, so poll fast
 
 
-# ADDED: finds the black box with white text and returns its width (0 if none)
+def grab(region):
+    shot = pyautogui.screenshot(region=region)
+    return cv2.cvtColor(np.array(shot), cv2.COLOR_RGB2BGR)
+
+
+# finds the black box with white text and returns its width (0 if none)
 def tooltip_box_width(img):
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     dark = (gray < 25).astype(np.uint8) * 255
@@ -63,22 +75,15 @@ def send_hop_hotkey():
             pyautogui.keyUp(k)
 
 
-def get_strip():
-    game, _ = get_regions()        # recomputed from the window's current position
-    return (game[0], game[1], STRIP_W, STRIP_H)
-
-
 def hop_world():
-    win = find_window()
-    if win is None:
-        print("[FAIL] RuneLite window not found.")
-        return False
-    focus(win)
-    strip = get_strip()
+    # CHANGED: no find_window()/focus(); optional title-bar click instead
+    if FOCUS_CLICK:
+        pyautogui.click(*FOCUS_CLICK)
+        time.sleep(0.3)
 
-    # ADDED: don't start while an old box is still showing, or we'd misread it
+    # don't start while an old box is still showing, or we'd misread it
     t = time.time()
-    while classify(tooltip_box_width(grab(strip))) and time.time() - t < 10:
+    while classify(tooltip_box_width(grab(STRIP))) and time.time() - t < 10:
         time.sleep(POLL)
 
     print("[ACTION] Sending hop hotkey...")
@@ -91,7 +96,7 @@ def hop_world():
 
     while True:
         elapsed = time.time() - t0
-        w = tooltip_box_width(grab(strip))
+        w = tooltip_box_width(grab(STRIP))
         kind = classify(w)
         max_w = max(max_w, w)
 
@@ -126,14 +131,13 @@ def hop_world():
         time.sleep(POLL)
 
 
-# ADDED: prints the live box width whenever it changes, so you can tune the thresholds
+# prints the live box width whenever it changes, to tune the thresholds
 def monitor():
-    strip = get_strip()
-    print(f"Watching {strip}. Hop manually (Ctrl+Shift+Right in-game). Ctrl+C to stop.")
+    print(f"Watching {STRIP}. Hop manually (Ctrl+Shift+Right in-game). Ctrl+C to stop.")
     last = -99
     try:
         while True:
-            w = tooltip_box_width(grab(strip))
+            w = tooltip_box_width(grab(STRIP))
             if abs(w - last) > 3:
                 print(f"{time.strftime('%H:%M:%S')}  box width={w:3d}  -> {classify(w) or 'none'}")
                 last = w
@@ -142,10 +146,26 @@ def monitor():
         pass
 
 
+# ADDED: live 4x view of the strip, to verify the region actually contains the box
+def preview():
+    print("Live strip view (4x). Trigger a hop and check the box is fully inside. Press q to quit.")
+    while True:
+        img = grab(STRIP)
+        big = cv2.resize(img, None, fx=4, fy=4, interpolation=cv2.INTER_NEAREST)
+        cv2.putText(big, f"width={tooltip_box_width(img)}", (5, 20),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 255), 1)
+        cv2.imshow("strip", big)
+        if cv2.waitKey(30) == ord("q"):
+            break
+    cv2.destroyAllWindows()
+
+
 if __name__ == "__main__":
     if "--monitor" in sys.argv:
         monitor()
+    elif "--preview" in sys.argv:
+        preview()
     else:
-        print("Starting in 3s (Ctrl+C or slam the mouse into a corner to abort)...")
-        time.sleep(3)
+        print("Click into RuneLite now. Starting in 5s (Ctrl+C or slam the mouse into a corner to abort)...")
+        time.sleep(5)
         sys.exit(0 if hop_world() else 1)
