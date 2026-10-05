@@ -132,7 +132,7 @@ NTFY_TOPIC = ""
 # ---- name reading (OCR) --------------------------------------------------------------
 # Needs: 1) Tesseract installed on the machine running the script  2) pip install pytesseract
 OCR_ENABLED = True
-TESSERACT_CMD = ""             # e.g. r"C:\Program Files\Tesseract-OCR\tesseract.exe"  ("" = auto)
+TESSERACT_CMD = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
 NAME_MATCH_RATIO = 0.6
 # NEW: the right-click menu is read around the click point (name + level live there).
 # (left offset, top offset, width, height) relative to the click point, in screen pixels.
