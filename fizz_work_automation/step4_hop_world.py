@@ -1,6 +1,8 @@
+import ctypes
 import os
 import sys
 import time
+from ctypes import wintypes
 
 import cv2
 import numpy as np
@@ -14,10 +16,6 @@ STRIP = (GAME_REGION[0], GAME_REGION[1], 260, 36)   # top-left area where the bl
 # Optional: a point on RuneLite's TITLE BAR (never the game view) to click for focus
 FOCUS_CLICK = None
 
-# CHANGED: configurable keys; last item is the main key, the rest are held as modifiers.
-# Must match RuneLite > World Hopper > "Quick-hop next world".
-HOP_KEYS = ("ctrl", "shift", "h")
-
 PLEASE_MIN_W = 55
 LOADING_MIN_W = 105
 
@@ -27,7 +25,65 @@ ABSENT_POLLS = 3
 SETTLE = 1.0
 POLL = 0.05
 
+# ---------- CHANGED: key sending via SendInput (method 2, the one that worked) ----------
+MODS = ("ctrl", "shift")
+KEY = "right"
 
+user32 = ctypes.windll.user32
+INPUT_KEYBOARD = 1
+KEYEVENTF_EXTENDEDKEY = 0x0001
+KEYEVENTF_KEYUP = 0x0002
+MAPVK_VK_TO_VSC = 0
+VK = {"ctrl": 0x11, "shift": 0x10, "left": 0x25, "up": 0x26, "right": 0x27, "down": 0x28}
+EXTENDED_VKS = {0x25, 0x26, 0x27, 0x28}   # arrow keys must carry the extended flag
+
+
+class MOUSEINPUT(ctypes.Structure):
+    _fields_ = [("dx", wintypes.LONG), ("dy", wintypes.LONG), ("mouseData", wintypes.DWORD),
+                ("dwFlags", wintypes.DWORD), ("time", wintypes.DWORD),
+                ("dwExtraInfo", ctypes.POINTER(ctypes.c_ulong))]
+
+
+class KEYBDINPUT(ctypes.Structure):
+    _fields_ = [("wVk", wintypes.WORD), ("wScan", wintypes.WORD), ("dwFlags", wintypes.DWORD),
+                ("time", wintypes.DWORD), ("dwExtraInfo", ctypes.POINTER(ctypes.c_ulong))]
+
+
+class HARDWAREINPUT(ctypes.Structure):
+    _fields_ = [("uMsg", wintypes.DWORD), ("wParamL", wintypes.WORD), ("wParamH", wintypes.WORD)]
+
+
+class _U(ctypes.Union):   # all three members are needed or sizeof(INPUT) is wrong
+    _fields_ = [("mi", MOUSEINPUT), ("ki", KEYBDINPUT), ("hi", HARDWAREINPUT)]
+
+
+class INPUT(ctypes.Structure):
+    _fields_ = [("type", wintypes.DWORD), ("u", _U)]
+
+
+def _send_key(vk, up=False):
+    scan = user32.MapVirtualKeyW(vk, MAPVK_VK_TO_VSC)
+    flags = KEYEVENTF_KEYUP if up else 0
+    if vk in EXTENDED_VKS:
+        flags |= KEYEVENTF_EXTENDEDKEY
+    inp = INPUT(type=INPUT_KEYBOARD, u=_U(ki=KEYBDINPUT(vk, scan, flags, 0, None)))
+    user32.SendInput(1, ctypes.byref(inp), ctypes.sizeof(INPUT))
+
+
+def send_hop_hotkey():
+    seq = [VK[m] for m in MODS] + [VK[KEY]]
+    try:
+        for vk in seq:
+            _send_key(vk)
+            time.sleep(0.05)
+        time.sleep(0.15)              # hold the combo briefly, like a human
+    finally:
+        for vk in reversed(seq):      # never leave modifiers stuck down
+            _send_key(vk, up=True)
+            time.sleep(0.05)
+
+
+# ---------- detection (unchanged) ----------
 def grab(region):
     shot = pyautogui.screenshot(region=region)
     return cv2.cvtColor(np.array(shot), cv2.COLOR_RGB2BGR)
@@ -54,20 +110,6 @@ def classify(w):
     if w >= PLEASE_MIN_W:
         return "please"
     return None
-
-
-# CHANGED: generic modifiers + key instead of hardcoded Right Arrow
-def send_hop_hotkey():
-    *mods, key = HOP_KEYS
-    try:
-        for m in mods:
-            pyautogui.keyDown(m)
-        time.sleep(0.05)
-        pyautogui.press(key)
-        time.sleep(0.05)
-    finally:
-        for m in reversed(mods):   # never leave modifiers stuck down
-            pyautogui.keyUp(m)
 
 
 def hop_world():
@@ -106,7 +148,7 @@ def hop_world():
                 print("[..] 'Please wait...' seen, waiting for the loading box...")
             elif elapsed > START_TIMEOUT:
                 print(f"[FAIL] Hop never started (widest box seen: {max_w}px). "
-                      "Run --keytest to check the key, --record to check the detector.")
+                      "Run --record and hop by hand to check the detector.")
                 return False
 
         elif state == "WAIT_LOADING":
@@ -124,18 +166,24 @@ def hop_world():
         time.sleep(POLL)
 
 
-# ADDED: test 1, key only. No detection involved.
-def keytest():
-    print("Click into RuneLite. Sending the hop keys ONCE in 5s.")
-    print("Watch the chat for 'Quick-hopping to World ...' and see if the world changes.")
-    time.sleep(5)
-    send_hop_hotkey()
-    print("Sent.")
+# ---------- debug modes ----------
+def monitor():
+    print(f"Watching {STRIP}. Hop manually. Ctrl+C to stop.")
+    last = -99
+    try:
+        while True:
+            w = tooltip_box_width(grab(STRIP))
+            if abs(w - last) > 3:
+                print(f"{time.strftime('%H:%M:%S')}  box width={w:3d}  -> {classify(w) or 'none'}")
+                last = w
+            time.sleep(POLL)
+    except KeyboardInterrupt:
+        pass
 
 
-# ADDED: test 2, detector only. YOU trigger the hop by hand while this records.
+# records box widths + a 1 fps screenshot montage while YOU hop by hand
 def record(seconds=20):
-    print(f"Recording {seconds}s. Hop by hand (your own key, or click a world) within the next 20s.")
+    print(f"Recording {seconds}s. Hop by hand within the next 20s.")
     time.sleep(2)
     t0 = time.time()
     last_w, next_frame, frames = -99, 0.0, []
@@ -163,24 +211,8 @@ def record(seconds=20):
     print("Saved", os.path.abspath("debug_montage.png"))
 
 
-def monitor():
-    print(f"Watching {STRIP}. Hop manually. Ctrl+C to stop.")
-    last = -99
-    try:
-        while True:
-            w = tooltip_box_width(grab(STRIP))
-            if abs(w - last) > 3:
-                print(f"{time.strftime('%H:%M:%S')}  box width={w:3d}  -> {classify(w) or 'none'}")
-                last = w
-            time.sleep(POLL)
-    except KeyboardInterrupt:
-        pass
-
-
 if __name__ == "__main__":
-    if "--keytest" in sys.argv:
-        keytest()
-    elif "--record" in sys.argv:
+    if "--record" in sys.argv:
         record()
     elif "--monitor" in sys.argv:
         monitor()
