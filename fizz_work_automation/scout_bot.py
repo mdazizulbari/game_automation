@@ -1,5 +1,6 @@
 # =====================================================================================
-#  scout_bot.py  -  VERSION 6   (clean terminal + full debug file log + level filter)
+#  scout_bot.py  -  VERSION 7   (clean terminal + full debug file log + level filter
+#                                + GREETING on green + REPLY watching)
 # =====================================================================================
 #
 #  >>> NOTE TO ANY AI ASSISTANT READING THIS FILE <<<
@@ -25,8 +26,10 @@
 #  The camera in the game is mostly fixed but moves a bit now and then.
 #  The user uses the RuneLite plugin "Scouting by Louten": when you double right-click a player, the plugin's
 #  window shows a box with the player's name; the box BORDER color means: WHITE or RED = not the target,
-#  GREEN = THE TARGET (alarm!). Each box has 2 lines: a label ("SHADOW TBOW", "No good items",
+#  GREEN = THE TARGET. Each box has 2 lines: a label ("SHADOW TBOW", "No good items",
 #  "IN LEECHLIST!") and under it the player name.
+#  The user wants to get in contact with the green player (to "add" them). The bot greets them in public
+#  chat with a varying message and only raises the alarm when somebody REPLIES (see rule 8).
 #
 # -------------------------------------------------------------------------------------
 #  THE USER'S ORIGINAL RULES (verbatim intent, keep them working)
@@ -44,10 +47,14 @@
 #   7. Look for a NAME CHANGE in the scouting window.
 #   8. If a name change happened: add the player to the CHECKED list so they are never double-clicked again.
 #        - border WHITE or RED -> move on to other people (step 4)
-#        - border GREEN       -> ALARM (play a sound / push notification) and STOP everything; the user will
-#                                talk to the player and restart the program by hand afterwards.
+#        - border GREEN       -> V7: GREET the player in public chat (varying message, human-like typing),
+#                                then WATCH the chat. ALARM (sound / push) and STOP everything ONLY when
+#                                somebody replies (NOT already when green is found). The user then talks to
+#                                the player and restarts the program by hand afterwards.
+#                                (Old behaviour = alarm immediately: set GREET_ON_GREEN = False.)
 #   9. If NO name change happened -> move on to the other people.
-#  10. ALSO alarm if anything else unexpected happens that is not in these steps.
+#  10. ALSO alarm if anything else unexpected happens that is not in these steps (this includes: the chat
+#      prompt did not open / the greeting could not be typed -> alarm, so the user can greet by hand).
 #  Other answers from the user: do NOT auto-hop after a target is found (wait/stop for the user);
 #  run 24/7 until the user turns it off.
 #
@@ -56,26 +63,48 @@
 #     right-click that spot the menu lists EVERY person (5-6 lines each: Walk here / Follow / Trade with /
 #     Lookup / Investigate / Report <name> (level-N)). The scouting plugin then updates SEVERAL boxes at
 #     once, in the order they stand. The bot must pair each changed box with its menu entry (by name,
-#     else by order) and check each person like a single player. A green box anywhere in a stack = alarm.
+#     else by order) and check each person like a single player. A green box anywhere in a stack = target.
 #   * PLAYER LIMIT: a stack counts as ONE player for the MAX_PLAYERS rule (stacks are normally 4-5 people at
 #     most, so that is acceptable). More than MAX_PLAYERS tags -> hop.
 #   * MINIMUM LEVEL (MIN_LEVEL, default 113): people with a level BELOW it are skipped completely (no
-#     pairing needed, never alarm on them). If everyone in a click is below it, the bot does not even wait
+#     pairing needed, never a target). If everyone in a click is below it, the bot does not even wait
 #     for the scouting window. If the menu cannot be read, the level filter cannot be applied (a warning is
 #     shown) and the bot checks normally.
 #   * Many PCs run the same script: every log line carries the PC NAME; the log file name is changeable;
 #     log files must NEVER be committed to git (see LOGGING DESIGN).
 #   * The user wants EVERYTHING changeable to be in CONFIG (and overridable from the command line).
-#   * No JSON config and no chat-line region exist (they were mentioned once by mistake; not wanted).
+#   * No JSON config and no chat-line ROI/JSON exist (mentioned once by mistake; not wanted).
+#   * V7 GREETING (user's words, summarized): when a green player is found, TYPE a message in the game chat.
+#     Use DIFFERENT keystroke timings (the game may filter bots) and do everything that would not trigger bot
+#     detection. The message must be DIFFERENT each time: the first green gets message 1, the next green
+#     message 2, and so on, and the bot must REMEMBER (also across restarts) which message it used last.
+#     Greetings the user gave (<name> = the player's name): "Yooo <name>", "yoyo <name>", "ayoo <name>",
+#     "ayoo sup <name>", "yoo what good <name>", "whats good <name>", "howdy <name>", "ayoo howdy <name>",
+#     "hello <name>", "<name> you there?", "<name> whats up man". (List = GREETINGS in CONFIG.)
+#     After sending, WAIT and keep watching the chat message area; on ANY reply -> alarm.
+#   * V7 CHAT AREAS (measured from the user's screenshot, relative to the top-left corner of GAME_REGION):
+#       message show-up area  = (dx 5, dy 342, w 485, h 112)   8 text lines of 14 px; newest line = bottom line
+#       message typing line   = (dx 5, dy 455, w 485, h 15)    shows "<Name>: *" while typing
+#     With GAME_REGION = (38, 90, 515, 335) that is screen (43, 432, 485, 112) and (43, 545, 485, 15).
+#     Chat colors seen: timestamps/names black, tips GREEN (hue 60), hop numbers RED (hue 178),
+#     public chat text normally BLUE. Typing uses SendInput + ENTER (no clicking in the chat).
+#   * V7 ASSUMPTIONS made by the assistant (NOT confirmed by the user, ask them if it matters):
+#       - if nobody replies within REPLY_TIMEOUT (120 s) the bot gives up on that player and CONTINUES scouting
+#         (REPLY_TIMEOUT = 0 would wait forever);
+#       - "reply" = a new chat line appearing after our own line; automatic GREEN tip lines are ignored
+#         (REPLY_IGNORE_COLORS); REPLY_MODE "chat" would count only blue/cyan/magenta lines;
+#       - in a stack with several greens only the FIRST green is greeted.
 #
 # -------------------------------------------------------------------------------------
 #  LOGGING DESIGN (important)
 # -------------------------------------------------------------------------------------
 #   * FILE (logs/<LOG_FILE_NAME>): EVERYTHING, every step, with date, PC name and level. For debugging.
 #       The logs/ folder gets its own .gitignore ("*") automatically, so git ignores all logs.
+#       The greeting memory file (greeting_index.txt, a single number) also lives in logs/ -> git-ignored.
 #   * TERMINAL (TERMINAL_MODE = "clean"): only what the user must watch, in a pretty format with icons,
 #       colors and boxes: hop result in ONE line (with reason), players found, "checking <name>", the
-#       CHECKED box (one row per person, stacks included), skips, no-name-change, warnings, ALERT.
+#       CHECKED box (one row per person, stacks included), skips, no-name-change, warnings, greeting + reply
+#       status, ALERT.
 #       NOT shown in the terminal: tag ids, world counters, totals, wait messages, hop sub-steps.
 #       TERMINAL_MODE = "full" prints the debug lines too.
 #   * Functions: say() = terminal + file, debug() = file only (terminal too in "full" mode).
@@ -93,6 +122,7 @@
 #   STEP 4 ........ hop_world (SendInput Ctrl+Shift+Right, watch the "please wait" box widths)
 #   STEP 5 ........ scouting window: colored boxes, pixel-diff NAME CHANGE, all changed boxes
 #   PAIRING ....... pair_results (changed boxes <-> menu people), level filter
+#   CHAT (V7) ..... chat regions, human-like typing, greeting rotation, reply watching
 #   STEP 6 ........ main_loop (the rules above) and the entry point with test modes
 #
 # -------------------------------------------------------------------------------------
@@ -121,6 +151,9 @@
 #   python scout_bot.py --watch-scout  STEP 5  click players by hand; prints name changes + color
 #   python scout_bot.py --ocr-test     test name reading (tags, scouting boxes, menu at the mouse)
 #   python scout_bot.py --menu-test    right-click a player/stack by hand, see how the menu parses
+#   python scout_bot.py --chat-show    V7  live window: are the 2 chat rectangles on the right spots? (q quits)
+#   python scout_bot.py --type-test    V7  opens the chat, types the next greeting, does NOT send it, clears it
+#   python scout_bot.py --reply-test   V7  prints every new chat line + whether it would count as a reply
 #   python scout_bot.py --alarm-test   test the alarm sound and push notification
 #
 # -------------------------------------------------------------------------------------
@@ -130,6 +163,13 @@
 #     the terminal and logged so the user can notice. Tune MENU_TEXT_THRESHOLD / DEBUG_SAVE_OCR_IMAGES.
 #   * Pairing assumes the menu order equals the scouting window order when names cannot be matched.
 #   * Hop detection depends on the black "Please wait" box widths (PLEASE_MIN_W / LOADING_MIN_W).
+#   * V7: the greeting uses the OCR-read name; a misread name makes the greeting look odd. Typing needs
+#     "press Enter to chat" (default OSRS) and a game window that accepts SendInput keys (the hop hotkey
+#     already proved that works on the user's VPS). Randomised timing/typos only make the typing look less
+#     mechanical; it cannot be guaranteed that nothing detects it, and automation is against the game rules.
+#   * V7: reply detection is pixel based: any NEW bottom line counts (except green tips). A game message in
+#     another color would also count as a "reply" (false alarm) - check the file log, it prints the colors.
+#   * V7: with ~11 greetings in a fixed order the pattern repeats; add more lines to GREETINGS.
 #
 # -------------------------------------------------------------------------------------
 #  CHANGELOG
@@ -139,9 +179,14 @@
 #   v4     (earlier version, details not recorded).
 #   v5     (was labelled "4" inside the file by mistake) menu read from a bigger crop centered on the click,
 #          scouting names read as 2-line boxes (last line), stacked players, new --menu-test.
-#   v6     THIS VERSION: PC name in every log line; logs go to logs/<LOG_FILE_NAME> with auto .gitignore;
+#   v6     PC name in every log line; logs go to logs/<LOG_FILE_NAME> with auto .gitignore;
 #          clean pretty terminal + full debug in the file; MIN_LEVEL filter; stacks count as 1 player;
 #          --set NAME=VALUE overrides; STRIP is automatic; this context header.
+#   v7     THIS VERSION: green no longer alarms at once. Bot greets the green player in public chat
+#          (rotating GREETINGS remembered in logs/greeting_index.txt, human-like randomised SendInput typing),
+#          watches the chat message area and alarms when somebody replies; alarms immediately if the
+#          greeting cannot be typed. New CONFIG block, chat areas measured from the user's screenshot,
+#          new modes --chat-show / --type-test / --reply-test.
 # =====================================================================================
 
 import ast
@@ -150,6 +195,7 @@ import difflib
 import hashlib
 import json
 import os
+import random                    # V7: random typing delays
 import re
 import socket
 import sys
@@ -173,7 +219,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 #  CONFIG   (every value here can be changed on the command line:  --set NAME=VALUE)
 # =====================================================================================
 
-VERSION = "6"
+VERSION = "7"
 
 # ---- identity + logging --------------------------------------------------------------
 PC_NAME = ""                       # "" = automatic (the Windows computer name). Shown in every log line.
@@ -196,7 +242,7 @@ RECHECK_COUNT_EVERY_LOOP = False
 COUNT_SAMPLES = 3
 COUNT_GAP = 0.15
 
-# V6: minimum level. People below it are skipped completely (no pairing, never an alarm).
+# V6: minimum level. People below it are skipped completely (no pairing, never a target).
 MIN_LEVEL = 113
 
 # ---- cyan tag detection (STEP 2) -----------------------------------------------------
@@ -268,6 +314,51 @@ MENU_RENDER_WAIT = 0.25
 MENU_READ_RETRIES = 2
 DEBUG_SAVE_OCR_IMAGES = False      # True = saves ocr_debug_menu.png / ocr_debug_scout.png in the log folder
 
+# ---- V7: what happens when a GREEN player is found ------------------------------------
+GREET_ON_GREEN = True              # True = greet, alarm only on a reply. False = old behaviour (alarm at once)
+GREETINGS = [                      # <name> is replaced by the player's name. Add as many lines as you like.
+    "Yooo <name>",
+    "yoyo <name>",
+    "ayoo <name>",
+    "ayoo sup <name>",
+    "yoo what good <name>",
+    "whats good <name>",
+    "howdy <name>",
+    "ayoo howdy <name>",
+    "hello <name>",
+    "<name> you there?",
+    "<name> whats up man",
+]
+GREETING_STATE_FILE = "greeting_index.txt"   # remembers the NEXT greeting (one number); lives in LOG_DIR
+
+# ---- V7: chat areas. Offsets are relative to the TOP-LEFT corner of GAME_REGION: (dx, dy, w, h) ----
+CHAT_MSG_OFFSET = (5, 342, 485, 112)    # message show-up area (8 lines x 14 px, newest line at the bottom)
+CHAT_TYPE_OFFSET = (5, 455, 485, 15)    # the line where your typing appears ("Name: *")
+CHAT_MSG_REGION = None                  # None = automatic from GAME_REGION + offset, or absolute (x, y, w, h)
+CHAT_TYPE_REGION = None                 # same for the typing line
+CHAT_LINE_H = 14                        # height of one chat line in px
+
+# ---- V7: human-like typing (all times in seconds) ---------------------------------------------------
+TYPE_PRE_DELAY = (0.8, 2.2)        # pause before pressing Enter ("reading the screen")
+TYPE_OPEN_WAIT = (0.35, 0.7)       # wait after Enter for the chat prompt to open
+TYPE_KEY_DELAY = (0.10, 0.26)      # gap between letters (multiplied by a speed factor chosen per message)
+TYPE_SPEED_RANGE = (0.8, 1.35)     # per-message speed factor: <1 faster, >1 slower
+TYPE_HOLD = (0.03, 0.09)           # how long one key stays pressed
+TYPE_SLOW_CHANCE = 0.08            # chance of a longer hesitation after a letter
+TYPE_SLOW_EXTRA = (0.25, 0.7)      # how much longer
+TYPE_TYPO_CHANCE = 0.03            # chance of a wrong neighbour key that is erased again (0 = never)
+TYPE_PRE_SEND_DELAY = (0.4, 1.3)   # pause before the final Enter
+TYPE_CHANGE_PIXELS = 25            # pixels that must change in the typing line to prove the keys arrived
+
+# ---- V7: reply watching ----------------------------------------------------------------------------
+REPLY_TIMEOUT = 120                # seconds to wait for a reply; 0 = wait forever; then continue scouting
+REPLY_POLL = 0.4
+REPLY_MODE = "any"                 # "any" = every new chat line counts, "chat" = only blue/cyan/magenta lines
+REPLY_IGNORE_COLORS = ("green",)   # automatic lines to ignore (the green "Did you know?" tips)
+REPLY_MIN_CHANGED = 20             # changed pixels in the newest-line band to call it a new line
+OWN_MSG_WAIT = 3.0                 # max seconds to wait for OUR OWN line to show up
+OWN_MSG_SETTLE = 1.0               # wait after our line shows up, then the watching starts
+
 
 def apply_overrides(args):
     """V6: handles  --set NAME=VALUE  (any CONFIG value). Returns (remaining_args, applied_list)."""
@@ -300,10 +391,11 @@ _ANSI = {"red": "31", "green": "32", "yellow": "33", "blue": "34", "magenta": "3
          "white": "97", "grey": "90", "bold": "1"}
 _ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
 _EMOJI = dict(hop="🌍", players="👥", click="🔍", white="⚪", red="🔴", green="🟢", skip="⏩", none="➖",
-              warn="⚠ ", alert="🚨", ok="✔", bad="✘", ocr="🔤", start="🚀", stop="🛑", log="📝")
+              warn="⚠ ", alert="🚨", ok="✔", bad="✘", ocr="🔤", start="🚀", stop="🛑", log="📝",
+              chat="💬", wait="⏳")                                   # V7: chat, wait
 _PLAIN = dict(hop="[HOP]", players="[PLAYERS]", click="[CHECK]", white="(W)", red="(R)", green="(G)",
               skip="[skip]", none="[--]", warn="[!]", alert="[ALERT]", ok="OK", bad="X", ocr="[OCR]",
-              start=">>", stop="[STOP]", log="[LOG]")
+              start=">>", stop="[STOP]", log="[LOG]", chat="[CHAT]", wait="[..]")
 _log_ready = False
 
 
@@ -401,6 +493,12 @@ def print_banner(overrides):
     print(paint(bot, "cyan"), flush=True)
     say(f"{ic('start')} rules: hop if players < {MIN_PLAYERS} or > {MAX_PLAYERS} (a stack = 1 player)  ·  "
         f"skip level < {MIN_LEVEL}")
+    if GREET_ON_GREEN:                                                  # V7
+        wait_txt = f"{REPLY_TIMEOUT}s" if REPLY_TIMEOUT else "forever"
+        say(f"{ic('chat')} on GREEN: greet in chat ({len(GREETINGS)} lines), alarm when someone replies "
+            f"(waits {wait_txt})")
+    else:
+        say(f"{ic('chat')} on GREEN: alarm immediately (GREET_ON_GREEN = False)")
     say(f"{ic('log')} log file: {log_path()}   (terminal mode: {TERMINAL_MODE})")
     if overrides:
         say(f"{ic('warn')} command-line overrides: {', '.join(overrides)}")
@@ -825,7 +923,8 @@ INPUT_KEYBOARD = 1
 KEYEVENTF_EXTENDEDKEY = 0x0001
 KEYEVENTF_KEYUP = 0x0002
 MAPVK_VK_TO_VSC = 0
-VK = {"ctrl": 0x11, "shift": 0x10, "left": 0x25, "up": 0x26, "right": 0x27, "down": 0x28}
+VK = {"ctrl": 0x11, "shift": 0x10, "left": 0x25, "up": 0x26, "right": 0x27, "down": 0x28,
+      "enter": 0x0D, "backspace": 0x08, "esc": 0x1B}                 # V7: enter, backspace, esc
 EXTENDED_VKS = {0x25, 0x26, 0x27, 0x28}
 
 
@@ -1174,6 +1273,335 @@ def log_check_details(st, tag, tag_name, menu_players, menu_raw, results, change
 
 
 # =====================================================================================
+#  V7  CHAT: regions, human-like typing, greeting rotation, reply watching
+# =====================================================================================
+
+def chat_msg_region():
+    """V7: screen region (x, y, w, h) of the message show-up area (8 lines, newest at the bottom)."""
+    if CHAT_MSG_REGION:
+        return tuple(CHAT_MSG_REGION)
+    dx, dy, w, h = CHAT_MSG_OFFSET
+    return (GAME_REGION[0] + dx, GAME_REGION[1] + dy, w, h)
+
+
+def chat_type_region():
+    """V7: screen region (x, y, w, h) of the line where your typing appears."""
+    if CHAT_TYPE_REGION:
+        return tuple(CHAT_TYPE_REGION)
+    dx, dy, w, h = CHAT_TYPE_OFFSET
+    return (GAME_REGION[0] + dx, GAME_REGION[1] + dy, w, h)
+
+
+def chat_band(img):
+    """V7: the newest chat line = the bottom CHAT_LINE_H rows of the message area."""
+    return img[-CHAT_LINE_H:, :]
+
+
+def changed_count(a, b):
+    """V7: how many pixels differ noticeably between two same-sized images."""
+    return int(changed_mask_between(a, b).sum())
+
+
+def beige_fraction(img):
+    """V7: share of pixels that look like the chat's parchment background (used to sanity-check the regions)."""
+    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
+    h, s, v = hsv[..., 0], hsv[..., 1], hsv[..., 2]
+    return float(((h >= 10) & (h <= 30) & (s >= 30) & (s <= 110) & (v >= 120)).mean())
+
+
+def chat_regions_look_ok():
+    """V7: True if both chat rectangles sit on parchment (otherwise the offsets are wrong)."""
+    return (beige_fraction(grab(chat_msg_region())) >= 0.5
+            and beige_fraction(grab(chat_type_region())) >= 0.4)
+
+
+def chat_text_colors(img):
+    """V7: counts text pixels per color family in a chat band: red, orange, yellow, green, cyan, blue,
+    magenta (saturated, not dark) and dark (black text). The parchment background is ignored."""
+    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
+    h, s, v = hsv[..., 0], hsv[..., 1], hsv[..., 2]
+    col = (s >= 120) & (v >= 70)
+    ranges = {"red": ((h <= 8) | (h >= 165)), "orange": (h > 8) & (h <= 22), "yellow": (h > 22) & (h <= 34),
+              "green": (h > 34) & (h <= 84), "cyan": (h > 84) & (h <= 104), "blue": (h > 104) & (h <= 135),
+              "magenta": (h > 135) & (h < 165)}
+    kinds = {k: int((col & m).sum()) for k, m in ranges.items()}
+    kinds["dark"] = int((v < 70).sum())
+    return kinds
+
+
+def judge_new_line(band):
+    """V7: decides if the newest chat line counts as a REPLY. Returns (is_reply, kinds, why)."""
+    kinds = chat_text_colors(band)
+    colored = {k: n for k, n in kinds.items() if k != "dark"}
+    total = sum(colored.values())
+    if total + kinds["dark"] < 8:
+        return False, kinds, "nothing readable in the new line"
+    if total:
+        dom = max(colored, key=colored.get)
+        if dom in REPLY_IGNORE_COLORS and colored[dom] >= 0.6 * total:
+            return False, kinds, f"ignored: automatic {dom} line"
+    if REPLY_MODE == "chat" and not any(colored.get(k, 0) >= 6 for k in ("blue", "cyan", "magenta")):
+        return False, kinds, "ignored: not a chat color (REPLY_MODE = chat)"
+    return True, kinds, "new chat line"
+
+
+def poll_new_line(base):
+    """V7: one look at the chat. Returns (new_baseline, judgement or None).
+    judgement = (is_reply, kinds, why) when the newest line changed."""
+    cur = grab(chat_msg_region())
+    if changed_count(chat_band(base), chat_band(cur)) < REPLY_MIN_CHANGED:
+        return base, None
+    time.sleep(0.35)                                        # let the new line finish drawing
+    cur = grab(chat_msg_region())
+    return cur, judge_new_line(chat_band(cur))
+
+
+# ---- keyboard: letters via SendInput (the arrow-key lesson: pyautogui keys were unreliable on the VPS) ----
+_NEIGHBORS = {"q": "wa", "w": "qes", "e": "wrd", "r": "etf", "t": "ryg", "y": "tuh", "u": "yij", "i": "uok",
+              "o": "ipl", "p": "ol", "a": "qsz", "s": "awdx", "d": "sefc", "f": "drgv", "g": "fthb",
+              "h": "gyjn", "j": "hukm", "k": "jil", "l": "kop", "z": "asx", "x": "zsdc", "c": "xdfv",
+              "v": "cfgb", "b": "vghn", "n": "bhjm", "m": "njk"}
+
+
+def _rand(span):
+    return random.uniform(span[0], span[1])
+
+
+def press_key(vk, shift=False):
+    """V7: one key press (down, short random hold, up). Shift is ALWAYS released again."""
+    try:
+        if shift:
+            _send_key(VK["shift"])
+            time.sleep(random.uniform(0.02, 0.05))
+        _send_key(vk)
+        time.sleep(_rand(TYPE_HOLD))
+        _send_key(vk, up=True)
+    finally:
+        if shift:
+            time.sleep(random.uniform(0.01, 0.04))
+            _send_key(VK["shift"], up=True)
+
+
+def type_char(ch):
+    """V7: types one character. Returns False if the keyboard layout has no key for it."""
+    user32.VkKeyScanW.restype = ctypes.c_short
+    res = user32.VkKeyScanW(ord(ch))
+    if res == -1:
+        return False
+    press_key(res & 0xFF, shift=bool((res >> 8) & 1))
+    return True
+
+
+def type_text(text, speed):
+    """V7: types text with human-like, random timing. Occasional wrong neighbour key + backspace."""
+    for ch in text:
+        if ch in _NEIGHBORS and random.random() < TYPE_TYPO_CHANCE:
+            type_char(random.choice(_NEIGHBORS[ch]))                 # wrong key ...
+            time.sleep(random.uniform(0.15, 0.4) * speed)
+            press_key(VK["backspace"])                               # ... noticed and erased
+            time.sleep(random.uniform(0.1, 0.3) * speed)
+        if not type_char(ch):
+            debug(f"[TYPE] no key for character {ch!r}, skipped")
+        delay = _rand(TYPE_KEY_DELAY) * speed
+        if random.random() < TYPE_SLOW_CHANCE or (ch == " " and random.random() < 0.25):
+            delay += _rand(TYPE_SLOW_EXTRA)                          # a short hesitation
+        time.sleep(delay)
+
+
+def send_chat_message(text, send=True):
+    """V7: opens the chat with ENTER, types text, checks that it really appeared, presses ENTER to send.
+    send=False (test mode): shows the text for 3 s and clears it with ESC instead.
+    Returns (ok, reason, chat_before). chat_before = the message area right before the final ENTER.
+    SAFETY: if the chat prompt does not open, NOTHING is typed (letters could hit game hotkeys)."""
+    tr = chat_type_region()
+    speed = random.uniform(*TYPE_SPEED_RANGE)
+    debug(f"[TYPE] message '{text}' | speed factor {speed:.2f}")
+    time.sleep(_rand(TYPE_PRE_DELAY))
+    idle = grab(tr)
+    press_key(VK["enter"])
+    time.sleep(_rand(TYPE_OPEN_WAIT))
+    opened = grab(tr)
+    n_open = changed_count(idle, opened)
+    debug(f"[TYPE] chat prompt check: {n_open} pixels changed (need >= {TYPE_CHANGE_PIXELS})")
+    if n_open < TYPE_CHANGE_PIXELS:
+        return False, "the chat prompt did not open after ENTER", None
+
+    time.sleep(random.uniform(0.2, 0.5))
+    type_text(text, speed)
+    time.sleep(0.3)
+    typed = grab(tr)
+    n_typed = changed_count(opened, typed)
+    debug(f"[TYPE] typed-text check: {n_typed} pixels changed (need >= {TYPE_CHANGE_PIXELS})")
+    if n_typed < TYPE_CHANGE_PIXELS:
+        press_key(VK["esc"])                                         # close the empty prompt
+        return False, "the typed text did not show up in the chat line", None
+
+    if not send:
+        time.sleep(3)
+        press_key(VK["esc"])
+        return True, "typed, NOT sent (test mode), cleared with ESC", None
+
+    time.sleep(_rand(TYPE_PRE_SEND_DELAY))
+    chat_before = grab(chat_msg_region())
+    press_key(VK["enter"])
+    return True, "sent", chat_before
+
+
+def wait_for_reply(chat_before):
+    """V7: first waits until OUR OWN line shows up (so it is not mistaken for a reply), then watches the
+    message area. Returns (got_reply, kinds). Waits REPLY_TIMEOUT seconds (0 = forever)."""
+    t0 = time.time()
+    own_seen = False
+    while time.time() - t0 < OWN_MSG_WAIT:
+        cur = grab(chat_msg_region())
+        if changed_count(chat_band(chat_before), chat_band(cur)) >= REPLY_MIN_CHANGED:
+            own_seen = True
+            break
+        time.sleep(REPLY_POLL)
+    debug(f"[REPLY] own line {'seen' if own_seen else 'NOT seen'} after {time.time() - t0:.1f}s")
+    if not own_seen:
+        say(f"{ic('warn')} {paint('my own message did not show up in the chat', 'yellow')} "
+            "(spam filter? muted?) - watching anyway", "WARN")
+    time.sleep(OWN_MSG_SETTLE)
+    base = grab(chat_msg_region())
+
+    start, last_beat = time.time(), time.time()
+    while REPLY_TIMEOUT <= 0 or time.time() - start < REPLY_TIMEOUT:
+        time.sleep(REPLY_POLL)
+        base, verdict = poll_new_line(base)
+        if verdict:
+            is_reply, kinds, why = verdict
+            debug(f"[REPLY] new chat line: reply={is_reply} ({why}) colors={kinds}")
+            if is_reply:
+                return True, kinds
+        if time.time() - last_beat >= 10:
+            last_beat = time.time()
+            debug(f"[REPLY] still watching ({time.time() - start:.0f}s)")
+            ensure_screen_alive()
+    return False, None
+
+
+# ---- greeting rotation (remembered in logs/greeting_index.txt) ----
+
+def greeting_state_path():
+    folder = os.path.join(BASE_DIR, LOG_DIR) if LOG_DIR else BASE_DIR
+    return os.path.join(folder, GREETING_STATE_FILE)
+
+
+def load_greeting_index():
+    """V7: index of the NEXT greeting to use (0 if nothing saved yet)."""
+    try:
+        with open(greeting_state_path(), "r", encoding="utf-8") as f:
+            return int(f.read().strip()) % len(GREETINGS)
+    except (OSError, ValueError, ZeroDivisionError):
+        return 0
+
+
+def save_greeting_index(idx):
+    try:
+        if not _log_ready:
+            _prepare_log_dir()
+        with open(greeting_state_path(), "w", encoding="utf-8") as f:
+            f.write(str(idx))
+    except OSError as e:
+        say(f"{ic('warn')} could not save the greeting position: {e}", "WARN")
+
+
+def clean_name(name):
+    """V7: player name as it should be typed: letters, digits, space, '-' only; '_' becomes a space; max 12."""
+    n = re.sub(r"[^A-Za-z0-9 _\-]", "", name or "").replace("_", " ")
+    return " ".join(n.split())[:12]
+
+
+def build_greeting(name, idx=None):
+    """V7: returns (message, index_used). Fills <name>; without a name the placeholder is just removed."""
+    idx = load_greeting_index() if idx is None else idx
+    template = GREETINGS[idx % len(GREETINGS)]
+    msg = " ".join(template.replace("<name>", clean_name(name)).split())
+    return msg, idx % len(GREETINGS)
+
+
+def greet_and_watch(r, tag_name):
+    """V7: greets the green player, then watches the chat.
+    - could not type the greeting  -> ALARM (never returns)
+    - somebody replied             -> ALARM (never returns)
+    - nobody replied in REPLY_TIMEOUT -> returns normally (the bot continues scouting)."""
+    shown = result_name(r, tag_name)
+    lvl = r["level"] if r["level"] is not None else "?"
+    who = f"{shown} (level {lvl})"
+    msg, idx = build_greeting(shown)
+    say(f"{ic('chat')} greeting {idx + 1}/{len(GREETINGS)}  →  {paint(msg, 'cyan', 'bold')}")
+    ok, why, chat_before = send_chat_message(msg)
+    if not ok:
+        say(f"{ic('bad')} {paint('could not send the greeting: ' + why, 'red', 'bold')}", "WARN")
+        alert_and_wait(f"TARGET FOUND: {who} - but I could NOT greet ({why}). "
+                       "Talk to them yourself! The right-click menu is still open.")
+    save_greeting_index((idx + 1) % len(GREETINGS))
+    wait_txt = f"up to {REPLY_TIMEOUT}s" if REPLY_TIMEOUT else "no time limit"
+    say(f"{ic('ok')} sent  ·  {ic('wait')} waiting for a reply ({wait_txt}) ...")
+    got, kinds = wait_for_reply(chat_before)
+    if got:
+        colors = ", ".join(f"{k}:{n}" for k, n in (kinds or {}).items() if n)
+        say(f"{ic('chat')} {paint('REPLY in the chat!', 'green', 'bold')}   {paint('(' + colors + ')', 'grey')}")
+        alert_and_wait(f"REPLY in chat after I greeted {who} with '{msg}'. Look at the chat NOW! "
+                       "The right-click menu is still open on the player.")
+    say(f"{ic('none')} {paint('no reply', 'yellow')} from {shown} in {REPLY_TIMEOUT}s  → back to scouting")
+    debug(f"[REPLY] timeout after {REPLY_TIMEOUT}s, continuing")
+
+
+# ---- V7 test modes ----
+
+def chat_show():
+    """V7: live window that draws both chat rectangles on a screenshot. Nothing is saved. q = quit."""
+    mx, my, mw, mh = chat_msg_region()
+    tx, ty, tw, th = chat_type_region()
+    say(f"[CHAT-SHOW] message area  = screen ({mx}, {my}, {mw}, {mh})   (green rectangle)")
+    say(f"[CHAT-SHOW] typing line   = screen ({tx}, {ty}, {tw}, {th})   (red rectangle)")
+    say(f"[CHAT-SHOW] parchment check: message {beige_fraction(grab((mx, my, mw, mh))):.0%}, "
+        f"typing {beige_fraction(grab((tx, ty, tw, th))):.0%}   (should be well above 40%)")
+    top = min(GAME_REGION[1], my)
+    bottom = max(my + mh, ty + th) + 12
+    left = min(GAME_REGION[0], mx)
+    right = max(GAME_REGION[0] + GAME_REGION[2], mx + mw)
+    say("[CHAT-SHOW] press q in the window to quit")
+    while True:
+        frame = grab((left, top, right - left, bottom - top))
+        cv2.rectangle(frame, (mx - left, my - top), (mx - left + mw, my - top + mh), (0, 255, 0), 1)
+        cv2.rectangle(frame, (tx - left, ty - top), (tx - left + tw, ty - top + th), (0, 0, 255), 1)
+        band_y = my - top + mh - CHAT_LINE_H
+        cv2.rectangle(frame, (mx - left, band_y), (mx - left + mw, band_y + CHAT_LINE_H), (255, 255, 0), 1)
+        cv2.imshow("Chat areas: green = messages, yellow = newest line, red = typing", frame)
+        if cv2.waitKey(100) == ord("q"):
+            break
+    cv2.destroyAllWindows()
+
+
+def type_test():
+    """V7: opens the chat, types the NEXT greeting with a fake name, shows it for 3 s, clears it. Never sends."""
+    say("[TYPE-TEST] Click into RuneLite now. In 5 s I press ENTER, type the next greeting "
+        "(NOT sent) and clear it with ESC.")
+    time.sleep(5)
+    msg, idx = build_greeting("TestName")
+    say(f"[TYPE-TEST] greeting {idx + 1}/{len(GREETINGS)}: '{msg}'")
+    ok, why, _ = send_chat_message(msg, send=False)
+    say(f"[TYPE-TEST] {'OK' if ok else 'FAILED'}: {why}")
+
+
+def reply_test(seconds=90):
+    """V7: prints every new chat line and whether it would count as a reply."""
+    say(f"[REPLY-TEST] watching the chat for {seconds}s. Write something from another account, or wait for a tip.")
+    base = grab(chat_msg_region())
+    t0 = time.time()
+    while time.time() - t0 < seconds:
+        time.sleep(REPLY_POLL)
+        base, verdict = poll_new_line(base)
+        if verdict:
+            is_reply, kinds, why = verdict
+            say(f"[REPLY-TEST] new line -> {'REPLY' if is_reply else 'ignored'} ({why})  colors={kinds}")
+    say("[REPLY-TEST] done")
+
+
+# =====================================================================================
 #  STEP 6 - the main loop
 # =====================================================================================
 
@@ -1216,6 +1644,13 @@ def startup_checks():
     if grab(SCOUT_REGION).mean() < BLACK_SCREEN_MEAN:
         alert_and_wait("SCOUT_REGION looks black at startup (scouting window not visible?)")
     ocr_status()
+    if GREET_ON_GREEN:                                                  # V7: are the chat rectangles on parchment?
+        if chat_regions_look_ok():
+            say(f"{ic('chat')} chat areas {paint(ic('ok') + ' look right', 'green')}  "
+                f"(next greeting: {load_greeting_index() + 1}/{len(GREETINGS)})")
+        else:
+            say(f"{ic('chat')} {paint(ic('bad') + ' chat areas do NOT look like the chat box', 'red', 'bold')} -> "
+                "greeting would fail. Run  --chat-show  and fix CHAT_MSG_OFFSET / CHAT_TYPE_OFFSET.", "WARN")
 
 
 def main_loop():
@@ -1339,6 +1774,16 @@ def main_loop():
             extra = f"\n   (rest of the stack: {', '.join(others)})" if others else ""
             blank()
             say(f"{bar}\n{paint(ic('alert') + '  TARGET FOUND  (GREEN)', 'green', 'bold')}\n{rows}{extra}\n{bar}", "TARGET")
+
+            if GREET_ON_GREEN:
+                # V7: greet first, alarm only on a reply. Returns here only when nobody replied in time.
+                if len(greens) > 1:
+                    debug(f"[GREET] {len(greens)} greens in this stack, greeting only the first one")
+                greet_and_watch(greens[0], tag_name)
+                park_mouse(px, py)
+                time.sleep(CHECK_PAUSE)
+                continue
+
             who = ", ".join(f"{result_name(r, tag_name)} (level {r['level'] if r['level'] is not None else '?'})"
                             for r in greens)
             alert_and_wait(f"TARGET FOUND: {who} - green border! Bot stopped. "
@@ -1369,6 +1814,7 @@ def main():
         "--monitor-hop": monitor_hop, "--record-hop": record_hop, "--step5": describe_scout,
         "--watch-scout": watch_scout, "--alarm-test": alarm_test, "--ocr-test": ocr_test,
         "--menu-test": menu_test,
+        "--chat-show": chat_show, "--type-test": type_test, "--reply-test": reply_test,   # V7
     }
     for flag, fn in modes.items():
         if flag in args:
