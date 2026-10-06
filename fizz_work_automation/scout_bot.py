@@ -1,6 +1,7 @@
 # =====================================================================================
-#  scout_bot.py  -  VERSION 7   (clean terminal + full debug file log + level filter
-#                                + GREETING on green + REPLY watching)
+#  scout_bot.py  -  VERSION 8   (clean terminal + full debug file log + level filter
+#                                + GREETING on green + REPLY watching
+#                                + V8: name/position based "already checked" + menu closed before greeting)
 # =====================================================================================
 #
 #  >>> NOTE TO ANY AI ASSISTANT READING THIS FILE <<<
@@ -94,6 +95,20 @@
 #       - "reply" = a new chat line appearing after our own line; automatic GREEN tip lines are ignored
 #         (REPLY_IGNORE_COLORS); REPLY_MODE "chat" would count only blue/cyan/magenta lines;
 #       - in a stack with several greens only the FIRST green is greeted.
+#   * V8 BUGS FOUND IN THE USER'S REAL RUN LOGS (v7) and how v8 fixes them:
+#       a) SAME PLAYER CHECKED UP TO 10x. Cause: a player's identity was a hash of the exact cyan pixel shape of
+#          the name tag. Anti-aliased text over a moving scene / drifting camera changes a pixel or two, so the
+#          hash changed, the "checked" set never matched, and the attempts counter reset. The Louten window
+#          already showed that player, so re-clicking changed no pixels -> "no name change" x10 -> alarm.
+#          FIX: a player is now "already checked" if (1) his tag is within CHECKED_POS_TOL px of a tag checked
+#          in the last CHECKED_POS_TTL seconds, OR (2) the tag's OCR name fuzzy-matches (CHECKED_NAME_RATIO) any
+#          name remembered from the tag, the right-click menu or the scouting box. The memory is cleared on
+#          every world hop. The old id hash is kept only as an extra helper.
+#       b) GREETING FAILED ("chat prompt did not open after ENTER"). Most likely cause: the right-click menu was
+#          still open when ENTER was pressed. FIX: the mouse is parked (menu closes) before the greeting.
+#          TYPE_HOLD was also lengthened (keys were pressed very briefly). If it still fails, read the file log
+#          line "[TYPE] chat prompt check: N pixels changed": N near 0 = ENTER did not arrive, N 1-24 = lower
+#          TYPE_CHANGE_PIXELS (try 8). Run --type-test (no menu open) to separate the causes.
 #
 # -------------------------------------------------------------------------------------
 #  LOGGING DESIGN (important)
@@ -124,6 +139,7 @@
 #   PAIRING ....... pair_results (changed boxes <-> menu people), level filter
 #   CHAT (V7) ..... chat regions, human-like typing, greeting rotation, reply watching
 #   STEP 6 ........ main_loop (the rules above) and the entry point with test modes
+#                   (V8: checked-player memory helpers sit right above pick_target)
 #
 # -------------------------------------------------------------------------------------
 #  HOW TO INSTALL (Windows only: uses ctypes.windll and winsound). Terminal is Git Bash/PowerShell.
@@ -170,6 +186,12 @@
 #   * V7: reply detection is pixel based: any NEW bottom line counts (except green tips). A game message in
 #     another color would also count as a "reply" (false alarm) - check the file log, it prints the colors.
 #   * V7: with ~11 greetings in a fixed order the pattern repeats; add more lines to GREETINGS.
+#   * V8: the position match can skip a DIFFERENT player who steps onto a spot checked in the last
+#     CHECKED_POS_TTL seconds (rare; lower CHECKED_POS_TOL / CHECKED_POS_TTL to reduce it). The name match is
+#     the main protection and also covers people who walked away. Very short/garbled OCR names (< 3 letters)
+#     are never used for name matching.
+#   * V8: the tag OCR now runs for every candidate tag each loop (cached per tag id inside one world);
+#     that costs a little time per loop.
 #
 # -------------------------------------------------------------------------------------
 #  CHANGELOG
@@ -182,11 +204,17 @@
 #   v6     PC name in every log line; logs go to logs/<LOG_FILE_NAME> with auto .gitignore;
 #          clean pretty terminal + full debug in the file; MIN_LEVEL filter; stacks count as 1 player;
 #          --set NAME=VALUE overrides; STRIP is automatic; this context header.
-#   v7     THIS VERSION: green no longer alarms at once. Bot greets the green player in public chat
+#   v7     green no longer alarms at once. Bot greets the green player in public chat
 #          (rotating GREETINGS remembered in logs/greeting_index.txt, human-like randomised SendInput typing),
 #          watches the chat message area and alarms when somebody replies; alarms immediately if the
 #          greeting cannot be typed. New CONFIG block, chat areas measured from the user's screenshot,
 #          new modes --chat-show / --type-test / --reply-test.
+#   v8     THIS VERSION: fixes two bugs seen in the user's v7 run log. (1) Players were re-checked many times
+#          because identity was a pixel-shape hash: now "already checked" = same position (CHECKED_POS_TOL/TTL)
+#          or fuzzy-same name (CHECKED_NAME_RATIO), remembered per world from tag + menu + scouting names.
+#          (2) Greeting failed to open the chat: the right-click menu is now closed (mouse parked) before
+#          typing, TYPE_HOLD lengthened. New CONFIG: CHECKED_POS_TOL, CHECKED_POS_TTL, CHECKED_NAME_RATIO.
+#          Not yet confirmed by a real run: whether the greeting now works (see bug b above for diagnosis).
 # =====================================================================================
 
 import ast
@@ -219,7 +247,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 #  CONFIG   (every value here can be changed on the command line:  --set NAME=VALUE)
 # =====================================================================================
 
-VERSION = "7"
+VERSION = "8"                      # V8
 
 # ---- identity + logging --------------------------------------------------------------
 PC_NAME = ""                       # "" = automatic (the Windows computer name). Shown in every log line.
@@ -244,6 +272,11 @@ COUNT_GAP = 0.15
 
 # V6: minimum level. People below it are skipped completely (no pairing, never a target).
 MIN_LEVEL = 113
+
+# ---- V8: "have I already checked this player?" -------------------------------------------
+CHECKED_POS_TOL = 8                # px: a tag this close to an already-checked tag = same player
+CHECKED_POS_TTL = 90               # seconds a checked spot is remembered (also cleared on every hop)
+CHECKED_NAME_RATIO = 0.7           # fuzzy name match (0-1) that counts as "already checked"
 
 # ---- cyan tag detection (STEP 2) -----------------------------------------------------
 CYAN_LOWER = (85, 120, 150)
@@ -330,6 +363,7 @@ GREETINGS = [                      # <name> is replaced by the player's name. Ad
     "<name> whats up man",
 ]
 GREETING_STATE_FILE = "greeting_index.txt"   # remembers the NEXT greeting (one number); lives in LOG_DIR
+GREET_MENU_CLOSE_WAIT = 0.6        # V8: seconds to wait after moving the mouse away (closes the right-click menu)
 
 # ---- V7: chat areas. Offsets are relative to the TOP-LEFT corner of GAME_REGION: (dx, dy, w, h) ----
 CHAT_MSG_OFFSET = (5, 342, 485, 112)    # message show-up area (8 lines x 14 px, newest line at the bottom)
@@ -343,7 +377,7 @@ TYPE_PRE_DELAY = (0.8, 2.2)        # pause before pressing Enter ("reading the s
 TYPE_OPEN_WAIT = (0.35, 0.7)       # wait after Enter for the chat prompt to open
 TYPE_KEY_DELAY = (0.10, 0.26)      # gap between letters (multiplied by a speed factor chosen per message)
 TYPE_SPEED_RANGE = (0.8, 1.35)     # per-message speed factor: <1 faster, >1 slower
-TYPE_HOLD = (0.03, 0.09)           # how long one key stays pressed
+TYPE_HOLD = (0.06, 0.13)           # V8: was (0.03, 0.09). How long one key stays pressed
 TYPE_SLOW_CHANCE = 0.08            # chance of a longer hesitation after a letter
 TYPE_SLOW_EXTRA = (0.25, 0.7)      # how much longer
 TYPE_TYPO_CHANCE = 0.03            # chance of a wrong neighbour key that is erased again (0 = never)
@@ -1525,7 +1559,8 @@ def greet_and_watch(r, tag_name):
     """V7: greets the green player, then watches the chat.
     - could not type the greeting  -> ALARM (never returns)
     - somebody replied             -> ALARM (never returns)
-    - nobody replied in REPLY_TIMEOUT -> returns normally (the bot continues scouting)."""
+    - nobody replied in REPLY_TIMEOUT -> returns normally (the bot continues scouting).
+    V8: the caller has already moved the mouse away, so the right-click menu is CLOSED when we type."""
     shown = result_name(r, tag_name)
     lvl = r["level"] if r["level"] is not None else "?"
     who = f"{shown} (level {lvl})"
@@ -1535,7 +1570,7 @@ def greet_and_watch(r, tag_name):
     if not ok:
         say(f"{ic('bad')} {paint('could not send the greeting: ' + why, 'red', 'bold')}", "WARN")
         alert_and_wait(f"TARGET FOUND: {who} - but I could NOT greet ({why}). "
-                       "Talk to them yourself! The right-click menu is still open.")
+                       "Talk to them yourself! (The right-click menu was closed so the chat could open.)")  # V8
     save_greeting_index((idx + 1) % len(GREETINGS))
     wait_txt = f"up to {REPLY_TIMEOUT}s" if REPLY_TIMEOUT else "no time limit"
     say(f"{ic('ok')} sent  ·  {ic('wait')} waiting for a reply ({wait_txt}) ...")
@@ -1543,8 +1578,7 @@ def greet_and_watch(r, tag_name):
     if got:
         colors = ", ".join(f"{k}:{n}" for k, n in (kinds or {}).items() if n)
         say(f"{ic('chat')} {paint('REPLY in the chat!', 'green', 'bold')}   {paint('(' + colors + ')', 'grey')}")
-        alert_and_wait(f"REPLY in chat after I greeted {who} with '{msg}'. Look at the chat NOW! "
-                       "The right-click menu is still open on the player.")
+        alert_and_wait(f"REPLY in chat after I greeted {who} with '{msg}'. Look at the chat NOW!")  # V8
     say(f"{ic('none')} {paint('no reply', 'yellow')} from {shown} in {REPLY_TIMEOUT}s  → back to scouting")
     debug(f"[REPLY] timeout after {REPLY_TIMEOUT}s, continuing")
 
@@ -1605,10 +1639,65 @@ def reply_test(seconds=90):
 #  STEP 6 - the main loop
 # =====================================================================================
 
+# ---- V8: "already checked?" memory (position + fuzzy name, cleared on every hop) ----------
+
+def tag_center(t):
+    """V8: centre of a tag box inside GAME_REGION."""
+    x, y, w, h = t["box"]
+    return (x + w // 2, y + h // 2)
+
+
+def remember_checked(st, tag, names):
+    """V8: remember a checked player by POSITION and by EVERY name we know (tag OCR, menu, scouting box).
+    Names shorter than 3 letters are ignored (too noisy to match)."""
+    st.checked_pos.append((tag_center(tag), time.time()))
+    added = []
+    for n in names:
+        k = norm_name(n or "")
+        if len(k) >= 3 and k not in st.checked_names:
+            st.checked_names.append(k)
+            added.append(k)
+    debug(f"[MEMORY] remembered spot {tag_center(tag)} + names {added} "
+          f"(spots: {len(st.checked_pos)}, names: {len(st.checked_names)})")
+
+
+def is_already_checked(st, tag, tag_name):
+    """V8: True if this tag is the same person as one already checked in this world.
+    1) same spot (CHECKED_POS_TOL px) within CHECKED_POS_TTL seconds,  2) fuzzy-same name."""
+    now = time.time()
+    st.checked_pos = [(p, ts) for (p, ts) in st.checked_pos if now - ts < CHECKED_POS_TTL]
+    cx, cy = tag_center(tag)
+    for (px, py), _ in st.checked_pos:
+        if abs(cx - px) <= CHECKED_POS_TOL and abs(cy - py) <= CHECKED_POS_TOL:
+            debug(f"[MEMORY] tag at ({cx},{cy}) = already checked (same spot as ({px},{py}))")
+            return True
+    k = norm_name(tag_name or "")
+    if len(k) >= 3:
+        for known in st.checked_names:
+            ratio = difflib.SequenceMatcher(None, k, known).ratio()
+            if ratio >= CHECKED_NAME_RATIO:
+                debug(f"[MEMORY] tag '{tag_name}' = already checked (name matches '{known}', ratio {ratio:.2f})")
+                return True
+    return False
+
+
 def pick_target(tags, st):
-    candidates = [t for t in tags
-                  if t["id"] not in st.checked
-                  and st.attempts.get(t["id"], 0) < MAX_ATTEMPTS_PER_PLAYER]
+    """V8: chooses the next tag to click. Reads each tag's name (cached per tag id) and skips tags that
+    are the same person as someone already checked (by spot or by name), not just by pixel-shape id."""
+    candidates = []
+    for t in tags:
+        if st.attempts.get(t["id"], 0) >= MAX_ATTEMPTS_PER_PLAYER:
+            continue
+        if t["id"] in st.checked:
+            continue
+        name = st.tag_names.get(t["id"])
+        if name is None:
+            name = ocr_text(t["img"], use_cyan_mask=True)
+            st.tag_names[t["id"]] = name
+        if is_already_checked(st, t, name):
+            continue
+        t["name"] = name
+        candidates.append(t)
     if not candidates:
         return None
     return min(candidates, key=lambda t: (st.attempts.get(t["id"], 0), t["box"][1], t["box"][0]))
@@ -1622,6 +1711,9 @@ def do_hop(reason, st):
         dt = time.time() - t0
         st.failed_hops = 0
         st.attempts.clear()
+        st.checked_pos.clear()                  # V8: new world = new people
+        st.checked_names.clear()                # V8
+        st.tag_names.clear()                    # V8
         st.world_assessed = False
         st.hops_without_check += 1
         st.worlds_visited += 1
@@ -1657,6 +1749,7 @@ def main_loop():
     st = SimpleNamespace(
         checked=set(), attempts={}, failed_hops=0, hops_without_check=0, no_change_streak=0,
         world_assessed=False, worlds_visited=1, total_checked=0, color_counts={},
+        checked_pos=[], checked_names=[], tag_names={},                 # V8: checked-player memory + OCR cache
     )
     blank()
 
@@ -1704,7 +1797,7 @@ def main_loop():
             continue
 
         st.hops_without_check = 0
-        tag_name = ocr_text(target["img"], use_cyan_mask=True)
+        tag_name = target.get("name") or ocr_text(target["img"], use_cyan_mask=True)   # V8: name already read in pick_target
         say(f"{ic('click')} checking {paint(tag_name or '?', 'cyan', 'bold')}"
             + (paint(f"   (2nd try)", "yellow") if attempt > 0 else ""))
         debug(f"[CLICK] tag {tid} attempt {attempt + 1}/{MAX_ATTEMPTS_PER_PLAYER}, double right-click at ({px}, {py})")
@@ -1720,6 +1813,7 @@ def main_loop():
             eligible = [p for p in menu_players if p["level"] >= MIN_LEVEL]
             if not eligible:
                 st.checked.add(tid)
+                remember_checked(st, target, [tag_name] + [p["name"] for p in menu_players])   # V8
                 names = ", ".join(f"{p['name']} {p['level']}" for p in menu_players)
                 say(f"{ic('skip')} {paint('skipped', 'grey', 'bold')}  everyone here is below level {MIN_LEVEL}  "
                     f"{paint('(' + names + ')', 'grey')}")
@@ -1759,6 +1853,10 @@ def main_loop():
         for r in active:
             st.color_counts[r["color"]] = st.color_counts.get(r["color"], 0) + 1
 
+        # V8: remember this player/stack by spot AND by every name we know, so he is never re-clicked
+        remember_checked(st, target, [tag_name] + [p["name"] for p in menu_players]
+                         + [s["name"] for s in scout_items])
+
         say(render_check_box(tag_name, menu_players, results))
         log_check_details(st, target, tag_name, menu_players, menu_raw, results, changed_items)
         if menu_players and len(menu_players) != len(results):
@@ -1779,6 +1877,10 @@ def main_loop():
                 # V7: greet first, alarm only on a reply. Returns here only when nobody replied in time.
                 if len(greens) > 1:
                     debug(f"[GREET] {len(greens)} greens in this stack, greeting only the first one")
+                # V8: move the mouse away FIRST so the right-click menu closes; an open menu most likely
+                # swallowed ENTER in v7 ("chat prompt did not open after ENTER").
+                park_mouse(px, py)
+                time.sleep(GREET_MENU_CLOSE_WAIT)
                 greet_and_watch(greens[0], tag_name)
                 park_mouse(px, py)
                 time.sleep(CHECK_PAUSE)
