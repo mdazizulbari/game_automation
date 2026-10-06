@@ -1619,3 +1619,682 @@
 2026-10-06 10:57:59  [ALERT] TARGET FOUND: Beanaek (level 122) - green border! Bot stopped. The right-click menu is still open on the player.
 2026-10-06 10:57:59  [ALERT] bot is PAUSED (no clicks, no hops). The alarm repeats until you press Ctrl+C.
 2026-10-06 10:58:18  [STOP] stopped by you (Ctrl+C).
+2026-10-06 12:04:13  [OCR] READY (Tesseract 5.4.0.20240606). Names and levels can be read.
+2026-10-06 12:04:13  [START] running. Ctrl+C or slam the mouse into a screen corner to stop.
+2026-10-06 12:04:13  [START] rules: hop if players < 1 or > 5
+2026-10-06 12:04:14  [LOOP] 0 player tag(s) on screen | checked list size: 0
+2026-10-06 12:04:14  [HOP] >>> going to the next world. Reason: nobody in this world
+2026-10-06 12:04:14  [HOP] sending hotkey (Ctrl+Shift+Right)...
+2026-10-06 12:04:21  [HOP] FAIL: hop never started (widest box seen: 0px)
+2026-10-06 12:04:21  [WARN] hop failed (1/3)
+2026-10-06 12:04:21  [LOOP] 0 player tag(s) on screen | checked list size: 0
+2026-10-06 12:04:21  [HOP] >>> going to the next world. Reason: nobody in this world
+2026-10-06 12:04:21  [HOP] sending hotkey (Ctrl+Shift+Right)...
+2026-10-06 12:04:23  [HOP] saw 'Please wait...' box, waiting for 'Loading' box
+2026-10-06 12:04:28  [HOP] saw 'Loading - please wait.' box
+2026-10-06 12:04:28  [HOP] 'Loading' box is gone, letting players render...
+2026-10-06 12:04:29  [HOP] OK in 7.6s
+2026-10-06 12:04:29  [HOP] arrived in world #2 of this run. Total checked so far: 0
+2026-10-06 12:04:30  [LOOP] 0 player tag(s) on screen | checked list size: 0
+2026-10-06 12:04:30  [HOP] >>> going to the next world. Reason: nobody in this world
+2026-10-06 12:04:30  [HOP] sending hotkey (Ctrl+Shift+Right)...
+2026-10-06 12:04:32  [HOP] saw 'Please wait...' box, waiting for 'Loading' box
+2026-10-06 12:04:37  [HOP] saw 'Loading - please wait.' box
+2026-10-06 12:04:37  [HOP] 'Loading' box is gone, letting players render...
+2026-10-06 12:04:38  [HOP] OK in 8.1s
+2026-10-06 12:04:38  [HOP] arrived in world #3 of this run. Total checked so far: 0
+2026-10-06 12:04:39  [LOOP] 1 player tag(s) on screen | checked list size: 0
+2026-10-06 12:04:39  [SEE]  tag e64da70a at x=239 y=168  -> attempts 0/2
+2026-10-06 12:04:39  [WORLD] 1 player(s) = within the limit, I will check them one by one
+2026-10-06 12:04:39  [CLICK] checking 'TopBinSave' (tag e64da70a) attempt 1/2, double right-click at (313, 285)
+2026-10-06 12:04:41  [MENU] 1 person(s): 1. TopBinSave (lvl 126)
+2026-10-06 12:04:41  [WAIT] watching the scouting window for up to 3.0s ...
+2026-10-06 12:04:42  +--------------------------- PLAYER(S) CHECKED ---------------------------
+2026-10-06 12:04:42  | world #3   tag id: e64da70a   name read from head tag: TopBinSave
+2026-10-06 12:04:42  | people in the right-click menu: 1   |   scouting boxes changed: 1
+2026-10-06 12:04:42  | 1) WHITE | menu: TopBinSave (lvl 126) | scouting: TopBinSave | pairing: MATCH
+2026-10-06 12:04:42  | totals so far: {'white': 1}   (people checked: 1)
+2026-10-06 12:04:42  +--------------------------------------------------------------------------
+2026-10-06 12:04:42  [NEXT] colors ['white'] -> not the target, next player
+2026-10-06 12:04:44  [LOOP] 1 player tag(s) on screen | checked list size: 1
+2026-10-06 12:04:44  [SEE]  tag e64da70a at x=239 y=168  -> ALREADY CHECKED
+2026-10-06 12:04:44  [HOP] >>> going to the next world. Reason: everyone visible is checked or out of attempts
+2026-10-06 12:04:44  [HOP] sending hotkey (Ctrl+Shift+Right)...
+2026-10-06 12:04:45  [HOP] saw 'Please wait...' box, waiting for 'Loading' box
+2026-10-06 12:04:51  [HOP] saw 'Loading - please wait.' box
+2026-10-06 12:04:51  [HOP] 'Loading' box is gone, letting players render...
+2026-10-06 12:04:52  [HOP] OK in 7.9s
+2026-10-06 12:04:52  [HOP] arrived in world #4 of this run. Total checked so far: 1
+2026-10-06 12:04:53  [LOOP] 0 player tag(s) on screen | checked list size: 1
+2026-10-06 12:04:53  [HOP] >>> going to the next world. Reason: nobody in this world
+2026-10-06 12:04:53  [HOP] sending hotkey (Ctrl+Shift+Right)...
+2026-10-06 12:04:55  [HOP] saw 'Please wait...' box, waiting for 'Loading' box
+2026-10-06 12:05:00  [HOP] saw 'Loading - please wait.' box
+2026-10-06 12:05:01  [HOP] 'Loading' box is gone, letting players render...
+2026-10-06 12:05:02  [HOP] OK in 8.5s
+2026-10-06 12:05:02  [HOP] arrived in world #5 of this run. Total checked so far: 1
+2026-10-06 12:05:02  [LOOP] 0 player tag(s) on screen | checked list size: 1
+2026-10-06 12:05:02  [HOP] >>> going to the next world. Reason: nobody in this world
+2026-10-06 12:05:02  [HOP] sending hotkey (Ctrl+Shift+Right)...
+2026-10-06 12:05:05  [HOP] saw 'Please wait...' box, waiting for 'Loading' box
+2026-10-06 12:05:10  [HOP] saw 'Loading - please wait.' box
+2026-10-06 12:05:11  [HOP] 'Loading' box is gone, letting players render...
+2026-10-06 12:05:12  [HOP] OK in 8.9s
+2026-10-06 12:05:12  [HOP] arrived in world #6 of this run. Total checked so far: 1
+2026-10-06 12:05:12  [LOOP] 1 player tag(s) on screen | checked list size: 1
+2026-10-06 12:05:12  [SEE]  tag e5e76c20 at x=254 y=169  -> attempts 0/2
+2026-10-06 12:05:12  [WORLD] 1 player(s) = within the limit, I will check them one by one
+2026-10-06 12:05:13  [CLICK] checking 'GIMRis' (tag e5e76c20) attempt 1/2, double right-click at (313, 284)
+2026-10-06 12:05:14  [MENU] 2 person(s): 1. GIMAia (lvl 124)  |  2. GIMfiia (lvl 124)
+2026-10-06 12:05:14  [WAIT] watching the scouting window for up to 3.0s ...
+2026-10-06 12:05:17  [RESULT] NO name change for 'GIMRis' (tag e5e76c20) -> moving on (1 in a row)
+2026-10-06 12:05:18  [LOOP] 1 player tag(s) on screen | checked list size: 1
+2026-10-06 12:05:18  [SEE]  tag e5e76c20 at x=254 y=169  -> attempts 1/2
+2026-10-06 12:05:18  [CLICK] checking 'GIMRis' (tag e5e76c20) attempt 2/2, double right-click at (313, 291)
+2026-10-06 12:05:20  [MENU] 2 person(s): 1. GIMAia (lvl 124)  |  2. GIMfiia (lvl 124)
+2026-10-06 12:05:20  [WAIT] watching the scouting window for up to 3.0s ...
+2026-10-06 12:05:23  [RESULT] NO name change for 'GIMRis' (tag e5e76c20) -> moving on (2 in a row)
+2026-10-06 12:05:24  [LOOP] 1 player tag(s) on screen | checked list size: 1
+2026-10-06 12:05:24  [SEE]  tag e5e76c20 at x=254 y=169  -> attempts 2/2
+2026-10-06 12:05:24  [HOP] >>> going to the next world. Reason: everyone visible is checked or out of attempts
+2026-10-06 12:05:24  [HOP] sending hotkey (Ctrl+Shift+Right)...
+2026-10-06 12:05:25  [HOP] saw 'Please wait...' box, waiting for 'Loading' box
+2026-10-06 12:05:30  [HOP] saw 'Loading - please wait.' box
+2026-10-06 12:05:31  [HOP] 'Loading' box is gone, letting players render...
+2026-10-06 12:05:32  [HOP] OK in 7.2s
+2026-10-06 12:05:32  [HOP] arrived in world #7 of this run. Total checked so far: 1
+2026-10-06 12:05:32  [LOOP] 0 player tag(s) on screen | checked list size: 1
+2026-10-06 12:05:32  [HOP] >>> going to the next world. Reason: nobody in this world
+2026-10-06 12:05:32  [HOP] sending hotkey (Ctrl+Shift+Right)...
+2026-10-06 12:05:39  [HOP] FAIL: hop never started (widest box seen: 0px)
+2026-10-06 12:05:39  [WARN] hop failed (1/3)
+2026-10-06 12:05:39  [LOOP] 0 player tag(s) on screen | checked list size: 1
+2026-10-06 12:05:39  [HOP] >>> going to the next world. Reason: nobody in this world
+2026-10-06 12:05:39  [HOP] sending hotkey (Ctrl+Shift+Right)...
+2026-10-06 12:05:46  [HOP] FAIL: hop never started (widest box seen: 0px)
+2026-10-06 12:05:46  [WARN] hop failed (2/3)
+2026-10-06 12:05:47  [LOOP] 0 player tag(s) on screen | checked list size: 1
+2026-10-06 12:05:47  [HOP] >>> going to the next world. Reason: nobody in this world
+2026-10-06 12:05:47  [HOP] sending hotkey (Ctrl+Shift+Right)...
+2026-10-06 12:05:53  [HOP] FAIL: hop never started (widest box seen: 0px)
+2026-10-06 12:05:53  [WARN] hop failed (3/3)
+2026-10-06 12:05:53  [ALERT] 3 failed hops in a row (disconnected? in combat? hotkey?)
+2026-10-06 12:05:53  [ALERT] bot is PAUSED (no clicks, no hops). The alarm repeats until you press Ctrl+C.
+2026-10-06 12:06:04  [STOP] stopped by you (Ctrl+C).
+2026-10-06 12:06:39  [OCR] READY (Tesseract 5.4.0.20240606). Names and levels can be read.
+2026-10-06 12:06:39  [START] running. Ctrl+C or slam the mouse into a screen corner to stop.
+2026-10-06 12:06:39  [START] rules: hop if players < 1 or > 5
+2026-10-06 12:06:40  [LOOP] 2 player tag(s) on screen | checked list size: 0
+2026-10-06 12:06:40  [SEE]  tag b3f63d8f at x=175 y=0  -> attempts 0/2
+2026-10-06 12:06:40  [SEE]  tag ca35dfc7 at x=212 y=188  -> attempts 0/2
+2026-10-06 12:06:40  [WORLD] 2 player(s) = within the limit, I will check them one by one
+2026-10-06 12:06:40  [CLICK] checking 'sunderedses' (tag b3f63d8f) attempt 1/2, double right-click at (250, 114)
+2026-10-06 12:06:41  [MENU] 1 person(s): 1. sunderedsea (lvl 11)
+2026-10-06 12:06:41  [WAIT] watching the scouting window for up to 3.0s ...
+2026-10-06 12:06:43  +--------------------------- PLAYER(S) CHECKED ---------------------------
+2026-10-06 12:06:43  | world #1   tag id: b3f63d8f   name read from head tag: sunderedses
+2026-10-06 12:06:43  | people in the right-click menu: 1   |   scouting boxes changed: 1
+2026-10-06 12:06:43  | 1) WHITE | menu: sunderedsea (lvl 11) | scouting: sunderedsea | pairing: MATCH
+2026-10-06 12:06:43  | totals so far: {'white': 1}   (people checked: 1)
+2026-10-06 12:06:43  +--------------------------------------------------------------------------
+2026-10-06 12:06:43  [NEXT] colors ['white'] -> not the target, next player
+2026-10-06 12:06:44  [LOOP] 2 player tag(s) on screen | checked list size: 1
+2026-10-06 12:06:44  [SEE]  tag b3f63d8f at x=175 y=0  -> ALREADY CHECKED
+2026-10-06 12:06:44  [SEE]  tag ca35dfc7 at x=212 y=188  -> attempts 0/2
+2026-10-06 12:06:44  [CLICK] checking 'Mayor000' (tag ca35dfc7) attempt 1/2, double right-click at (280, 306)
+2026-10-06 12:06:46  [MENU] 1 person(s): 1. Mayor900 (lvl 114)
+2026-10-06 12:06:46  [WAIT] watching the scouting window for up to 3.0s ...
+2026-10-06 12:06:47  +--------------------------- PLAYER(S) CHECKED ---------------------------
+2026-10-06 12:06:47  | world #1   tag id: ca35dfc7   name read from head tag: Mayor000
+2026-10-06 12:06:47  | people in the right-click menu: 1   |   scouting boxes changed: 1
+2026-10-06 12:06:47  | 1) WHITE | menu: Mayor900 (lvl 114) | scouting: Mayor000 | pairing: MATCH
+2026-10-06 12:06:47  | totals so far: {'white': 2}   (people checked: 2)
+2026-10-06 12:06:47  +--------------------------------------------------------------------------
+2026-10-06 12:06:47  [NEXT] colors ['white'] -> not the target, next player
+2026-10-06 12:06:48  [LOOP] 2 player tag(s) on screen | checked list size: 2
+2026-10-06 12:06:48  [SEE]  tag b3f63d8f at x=175 y=0  -> ALREADY CHECKED
+2026-10-06 12:06:48  [SEE]  tag ca35dfc7 at x=212 y=188  -> ALREADY CHECKED
+2026-10-06 12:06:48  [HOP] >>> going to the next world. Reason: everyone visible is checked or out of attempts
+2026-10-06 12:06:48  [HOP] sending hotkey (Ctrl+Shift+Right)...
+2026-10-06 12:06:49  [HOP] saw 'Please wait...' box, waiting for 'Loading' box
+2026-10-06 12:06:55  [HOP] saw 'Loading - please wait.' box
+2026-10-06 12:06:56  [HOP] 'Loading' box is gone, letting players render...
+2026-10-06 12:06:57  [HOP] OK in 8.0s
+2026-10-06 12:06:57  [HOP] arrived in world #2 of this run. Total checked so far: 2
+2026-10-06 12:06:57  [LOOP] 1 player tag(s) on screen | checked list size: 2
+2026-10-06 12:06:57  [SEE]  tag 685ed362 at x=240 y=158  -> attempts 0/2
+2026-10-06 12:06:57  [WORLD] 1 player(s) = within the limit, I will check them one by one
+2026-10-06 12:06:57  [CLICK] checking 'benisbutts649' (tag 685ed362) attempt 1/2, double right-click at (314, 273)
+2026-10-06 12:06:59  [MENU] 1 person(s): 1. benisbutts69 (lvl 126)
+2026-10-06 12:06:59  [WAIT] watching the scouting window for up to 3.0s ...
+2026-10-06 12:07:01  +--------------------------- PLAYER(S) CHECKED ---------------------------
+2026-10-06 12:07:01  | world #2   tag id: 685ed362   name read from head tag: benisbutts649
+2026-10-06 12:07:01  | people in the right-click menu: 1   |   scouting boxes changed: 1
+2026-10-06 12:07:01  | 1) RED   | menu: benisbutts69 (lvl 126) | scouting: benisbutts69 | pairing: MATCH
+2026-10-06 12:07:01  | totals so far: {'white': 2, 'red': 1}   (people checked: 3)
+2026-10-06 12:07:01  +--------------------------------------------------------------------------
+2026-10-06 12:07:01  [NEXT] colors ['red'] -> not the target, next player
+2026-10-06 12:07:03  [LOOP] 1 player tag(s) on screen | checked list size: 3
+2026-10-06 12:07:03  [SEE]  tag 685ed362 at x=240 y=159  -> ALREADY CHECKED
+2026-10-06 12:07:03  [HOP] >>> going to the next world. Reason: everyone visible is checked or out of attempts
+2026-10-06 12:07:03  [HOP] sending hotkey (Ctrl+Shift+Right)...
+2026-10-06 12:07:04  [HOP] saw 'Please wait...' box, waiting for 'Loading' box
+2026-10-06 12:07:09  [HOP] saw 'Loading - please wait.' box
+2026-10-06 12:07:10  [HOP] 'Loading' box is gone, letting players render...
+2026-10-06 12:07:11  [HOP] OK in 7.5s
+2026-10-06 12:07:11  [HOP] arrived in world #3 of this run. Total checked so far: 3
+2026-10-06 12:07:11  [LOOP] 0 player tag(s) on screen | checked list size: 3
+2026-10-06 12:07:11  [HOP] >>> going to the next world. Reason: nobody in this world
+2026-10-06 12:07:11  [HOP] sending hotkey (Ctrl+Shift+Right)...
+2026-10-06 12:07:13  [HOP] saw 'Please wait...' box, waiting for 'Loading' box
+2026-10-06 12:07:19  [HOP] saw 'Loading - please wait.' box
+2026-10-06 12:07:19  [HOP] 'Loading' box is gone, letting players render...
+2026-10-06 12:07:20  [HOP] OK in 8.8s
+2026-10-06 12:07:20  [HOP] arrived in world #4 of this run. Total checked so far: 3
+2026-10-06 12:07:21  [LOOP] 3 player tag(s) on screen | checked list size: 3
+2026-10-06 12:07:21  [SEE]  tag 2b1c053b at x=189 y=75  -> attempts 0/2
+2026-10-06 12:07:21  [SEE]  tag 44dfa39c at x=144 y=90  -> attempts 0/2
+2026-10-06 12:07:21  [SEE]  tag d0d25b50 at x=123 y=102  -> attempts 0/2
+2026-10-06 12:07:21  [WORLD] 3 player(s) = within the limit, I will check them one by one
+2026-10-06 12:07:21  [CLICK] checking 'J-SuanJr' (tag 2b1c053b) attempt 1/2, double right-click at (255, 190)
+2026-10-06 12:07:23  [MENU] 1 person(s): 1. J-SwanJr (lvl 121)
+2026-10-06 12:07:23  [WAIT] watching the scouting window for up to 3.0s ...
+2026-10-06 12:07:24  +--------------------------- PLAYER(S) CHECKED ---------------------------
+2026-10-06 12:07:24  | world #4   tag id: 2b1c053b   name read from head tag: J-SuanJr
+2026-10-06 12:07:24  | people in the right-click menu: 1   |   scouting boxes changed: 1
+2026-10-06 12:07:24  | 1) WHITE | menu: J-SwanJr (lvl 121) | scouting: J-SwanJr | pairing: MATCH
+2026-10-06 12:07:24  | totals so far: {'white': 3, 'red': 1}   (people checked: 4)
+2026-10-06 12:07:24  +--------------------------------------------------------------------------
+2026-10-06 12:07:24  [NEXT] colors ['white'] -> not the target, next player
+2026-10-06 12:07:26  [LOOP] 2 player tag(s) on screen | checked list size: 4
+2026-10-06 12:07:26  [SEE]  tag b6eb0536 at x=144 y=91  -> attempts 0/2
+2026-10-06 12:07:26  [SEE]  tag d0d25b50 at x=123 y=102  -> attempts 0/2
+2026-10-06 12:07:26  [CLICK] checking 'ThumblessApe' (tag b6eb0536) attempt 1/2, double right-click at (220, 208)
+2026-10-06 12:07:27  [MENU] 1 person(s): 1. ThumblessfApe (lvl 126)
+2026-10-06 12:07:27  [WAIT] watching the scouting window for up to 3.0s ...
+2026-10-06 12:07:28  +--------------------------- PLAYER(S) CHECKED ---------------------------
+2026-10-06 12:07:28  | world #4   tag id: b6eb0536   name read from head tag: ThumblessApe
+2026-10-06 12:07:28  | people in the right-click menu: 1   |   scouting boxes changed: 1
+2026-10-06 12:07:28  | 1) RED   | menu: ThumblessfApe (lvl 126) | scouting: ThumblessApe | pairing: MATCH
+2026-10-06 12:07:28  | totals so far: {'white': 3, 'red': 2}   (people checked: 5)
+2026-10-06 12:07:28  +--------------------------------------------------------------------------
+2026-10-06 12:07:28  [NEXT] colors ['red'] -> not the target, next player
+2026-10-06 12:07:30  [LOOP] 3 player tag(s) on screen | checked list size: 5
+2026-10-06 12:07:30  [SEE]  tag 2b1c053b at x=197 y=77  -> ALREADY CHECKED
+2026-10-06 12:07:30  [SEE]  tag 44dfa39c at x=144 y=91  -> attempts 0/2
+2026-10-06 12:07:30  [SEE]  tag d0d25b50 at x=123 y=102  -> attempts 0/2
+2026-10-06 12:07:30  [CLICK] checking 'ThumblessApe' (tag 44dfa39c) attempt 1/2, double right-click at (220, 208)
+2026-10-06 12:07:31  [MENU] 1 person(s): 1. ThumblessfApe (lvl 126)
+2026-10-06 12:07:31  [WAIT] watching the scouting window for up to 3.0s ...
+2026-10-06 12:07:34  [RESULT] NO name change for 'ThumblessApe' (tag 44dfa39c) -> moving on (1 in a row)
+2026-10-06 12:07:36  [LOOP] 2 player tag(s) on screen | checked list size: 5
+2026-10-06 12:07:36  [SEE]  tag 2b1c053b at x=182 y=9  -> ALREADY CHECKED
+2026-10-06 12:07:36  [SEE]  tag 44dfa39c at x=144 y=90  -> attempts 1/2
+2026-10-06 12:07:36  [SEE]  tag d0d25b50 at x=123 y=102  -> attempts 0/2
+2026-10-06 12:07:36  [CLICK] checking 'azyArms' (tag d0d25b50) attempt 1/2, double right-click at (188, 220)
+2026-10-06 12:07:37  [MENU] 1 person(s): 1. CrazyArms (lvl 124)
+2026-10-06 12:07:37  [WAIT] watching the scouting window for up to 3.0s ...
+2026-10-06 12:07:38  +--------------------------- PLAYER(S) CHECKED ---------------------------
+2026-10-06 12:07:38  | world #4   tag id: d0d25b50   name read from head tag: azyArms
+2026-10-06 12:07:38  | people in the right-click menu: 1   |   scouting boxes changed: 1
+2026-10-06 12:07:38  | 1) WHITE | menu: CrazyArms (lvl 124) | scouting: CrazyArms | pairing: MATCH
+2026-10-06 12:07:38  | totals so far: {'white': 4, 'red': 2}   (people checked: 6)
+2026-10-06 12:07:38  +--------------------------------------------------------------------------
+2026-10-06 12:07:38  [NEXT] colors ['white'] -> not the target, next player
+2026-10-06 12:07:40  [LOOP] 3 player tag(s) on screen | checked list size: 6
+2026-10-06 12:07:40  [SEE]  tag e527438a at x=90 y=0  -> attempts 0/2
+2026-10-06 12:07:40  [SEE]  tag 1de14a37 at x=144 y=91  -> attempts 0/2
+2026-10-06 12:07:40  [SEE]  tag d0d25b50 at x=123 y=102  -> ALREADY CHECKED
+2026-10-06 12:07:40  [CLICK] checking 'JOUSNur' (tag e527438a) attempt 1/2, double right-click at (156, 112)
+2026-10-06 12:07:41  [MENU] 1 person(s): 1. J-SwanJr (lvl 121)
+2026-10-06 12:07:41  [WAIT] watching the scouting window for up to 3.0s ...
+2026-10-06 12:07:43  +--------------------------- PLAYER(S) CHECKED ---------------------------
+2026-10-06 12:07:43  | world #4   tag id: e527438a   name read from head tag: JOUSNur
+2026-10-06 12:07:43  | people in the right-click menu: 1   |   scouting boxes changed: 1
+2026-10-06 12:07:43  | 1) WHITE | menu: J-SwanJr (lvl 121) | scouting: J-SwanJr | pairing: MATCH
+2026-10-06 12:07:43  | totals so far: {'white': 5, 'red': 2}   (people checked: 7)
+2026-10-06 12:07:43  +--------------------------------------------------------------------------
+2026-10-06 12:07:43  [NEXT] colors ['white'] -> not the target, next player
+2026-10-06 12:07:44  [LOOP] 3 player tag(s) on screen | checked list size: 7
+2026-10-06 12:07:44  [SEE]  tag 3b1073d8 at x=202 y=32  -> attempts 0/2
+2026-10-06 12:07:44  [SEE]  tag 44dfa39c at x=144 y=90  -> attempts 1/2
+2026-10-06 12:07:44  [SEE]  tag d0d25b50 at x=123 y=102  -> ALREADY CHECKED
+2026-10-06 12:07:44  [CLICK] checking 'LookAlive' (tag 3b1073d8) attempt 1/2, double right-click at (268, 147)
+2026-10-06 12:07:47  [MENU] could not read any person (raw OCR: 'WoParty Touran vr | - Walkhere | ThumbCancel | - -azyArms | - wn | 319 | 319 | -d2p | -321 | 322')
+2026-10-06 12:07:47  [WAIT] watching the scouting window for up to 3.0s ...
+2026-10-06 12:07:50  [RESULT] NO name change for 'LookAlive' (tag 3b1073d8) -> moving on (1 in a row)
+2026-10-06 12:07:51  [LOOP] 4 player tag(s) on screen | checked list size: 7
+2026-10-06 12:07:51  [SEE]  tag 2b1c053b at x=185 y=8  -> ALREADY CHECKED
+2026-10-06 12:07:51  [SEE]  tag 3b1073d8 at x=230 y=21  -> attempts 1/2
+2026-10-06 12:07:51  [SEE]  tag f1958dc5 at x=236 y=78  -> attempts 0/2
+2026-10-06 12:07:51  [SEE]  tag 44dfa39c at x=144 y=91  -> attempts 1/2
+2026-10-06 12:07:51  [CLICK] checking 'CrazyArms' (tag f1958dc5) attempt 1/2, double right-click at (306, 196)
+2026-10-06 12:07:53  [MENU] 1 person(s): 1. CrazyArms (lvl 124)
+2026-10-06 12:07:53  [WAIT] watching the scouting window for up to 3.0s ...
+2026-10-06 12:07:54  +--------------------------- PLAYER(S) CHECKED ---------------------------
+2026-10-06 12:07:54  | world #4   tag id: f1958dc5   name read from head tag: CrazyArms
+2026-10-06 12:07:54  | people in the right-click menu: 1   |   scouting boxes changed: 1
+2026-10-06 12:07:54  | 1) WHITE | menu: CrazyArms (lvl 124) | scouting: CrazyArms | pairing: MATCH
+2026-10-06 12:07:54  | totals so far: {'white': 6, 'red': 2}   (people checked: 8)
+2026-10-06 12:07:54  +--------------------------------------------------------------------------
+2026-10-06 12:07:54  [NEXT] colors ['white'] -> not the target, next player
+2026-10-06 12:07:55  [LOOP] 4 player tag(s) on screen | checked list size: 8
+2026-10-06 12:07:55  [SEE]  tag 2b1c053b at x=185 y=7  -> ALREADY CHECKED
+2026-10-06 12:07:55  [SEE]  tag 3b1073d8 at x=202 y=32  -> attempts 1/2
+2026-10-06 12:07:55  [SEE]  tag f1958dc5 at x=236 y=78  -> ALREADY CHECKED
+2026-10-06 12:07:55  [SEE]  tag 44dfa39c at x=144 y=90  -> attempts 1/2
+2026-10-06 12:07:56  [CLICK] checking 'LookAlive' (tag 3b1073d8) attempt 2/2, double right-click at (268, 154)
+2026-10-06 12:07:57  [MENU] 2 person(s): 1. LookAlive (lvl 123)  |  2. J-SwanJr (lvl 121)
+2026-10-06 12:07:57  [WAIT] watching the scouting window for up to 3.0s ...
+2026-10-06 12:07:59  +--------------------------- PLAYER(S) CHECKED ---------------------------
+2026-10-06 12:07:59  | world #4   tag id: 3b1073d8   name read from head tag: LookAlive
+2026-10-06 12:07:59  | people in the right-click menu: 2   |   scouting boxes changed: 2
+2026-10-06 12:07:59  | 1) RED   | menu: LookAlive (lvl 123) | scouting: Look Alive | pairing: MATCH
+2026-10-06 12:07:59  | 2) WHITE | menu: J-SwanJr (lvl 121) | scouting: J-SwanJr | pairing: MATCH
+2026-10-06 12:07:59  | totals so far: {'white': 7, 'red': 3}   (people checked: 10)
+2026-10-06 12:07:59  +--------------------------------------------------------------------------
+2026-10-06 12:07:59  [NEXT] colors ['red', 'white'] -> not the target, next player
+2026-10-06 12:08:00  [LOOP] 4 player tag(s) on screen | checked list size: 9
+2026-10-06 12:08:00  [SEE]  tag 2b1c053b at x=185 y=7  -> ALREADY CHECKED
+2026-10-06 12:08:00  [SEE]  tag 3b1073d8 at x=202 y=32  -> ALREADY CHECKED
+2026-10-06 12:08:00  [SEE]  tag f1958dc5 at x=236 y=78  -> ALREADY CHECKED
+2026-10-06 12:08:00  [SEE]  tag 44dfa39c at x=144 y=90  -> attempts 1/2
+2026-10-06 12:08:01  [CLICK] checking 'ThumblessApe' (tag 44dfa39c) attempt 2/2, double right-click at (220, 214)
+2026-10-06 12:08:02  [MENU] 1 person(s): 1. ThumblessfApe (lvl 126)
+2026-10-06 12:08:02  [WAIT] watching the scouting window for up to 3.0s ...
+2026-10-06 12:08:03  +--------------------------- PLAYER(S) CHECKED ---------------------------
+2026-10-06 12:08:03  | world #4   tag id: 44dfa39c   name read from head tag: ThumblessApe
+2026-10-06 12:08:03  | people in the right-click menu: 1   |   scouting boxes changed: 1
+2026-10-06 12:08:03  | 1) RED   | menu: ThumblessfApe (lvl 126) | scouting: ThumblessApe | pairing: MATCH
+2026-10-06 12:08:03  | totals so far: {'white': 7, 'red': 4}   (people checked: 11)
+2026-10-06 12:08:03  +--------------------------------------------------------------------------
+2026-10-06 12:08:03  [NEXT] colors ['red'] -> not the target, next player
+2026-10-06 12:08:04  [LOOP] 4 player tag(s) on screen | checked list size: 10
+2026-10-06 12:08:04  [SEE]  tag 2b1c053b at x=185 y=8  -> ALREADY CHECKED
+2026-10-06 12:08:04  [SEE]  tag 3b1073d8 at x=202 y=32  -> ALREADY CHECKED
+2026-10-06 12:08:04  [SEE]  tag f1958dc5 at x=236 y=78  -> ALREADY CHECKED
+2026-10-06 12:08:04  [SEE]  tag 44dfa39c at x=181 y=153  -> ALREADY CHECKED
+2026-10-06 12:08:04  [HOP] >>> going to the next world. Reason: everyone visible is checked or out of attempts
+2026-10-06 12:08:04  [HOP] sending hotkey (Ctrl+Shift+Right)...
+2026-10-06 12:08:06  [HOP] saw 'Please wait...' box, waiting for 'Loading' box
+2026-10-06 12:08:11  [HOP] saw 'Loading - please wait.' box
+2026-10-06 12:08:11  [HOP] 'Loading' box is gone, letting players render...
+2026-10-06 12:08:12  [HOP] OK in 7.5s
+2026-10-06 12:08:12  [HOP] arrived in world #5 of this run. Total checked so far: 11
+2026-10-06 12:08:13  [LOOP] 1 player tag(s) on screen | checked list size: 10
+2026-10-06 12:08:13  [SEE]  tag c41cd941 at x=299 y=181  -> attempts 0/2
+2026-10-06 12:08:13  [WORLD] 1 player(s) = within the limit, I will check them one by one
+2026-10-06 12:08:13  [CLICK] checking 'lronFreekllz' (tag c41cd941) attempt 1/2, double right-click at (369, 296)
+2026-10-06 12:08:15  [MENU] 1 person(s): 1. IronFreekllz (lvl 113)
+2026-10-06 12:08:15  [WAIT] watching the scouting window for up to 3.0s ...
+2026-10-06 12:08:18  [RESULT] NO name change for 'lronFreekllz' (tag c41cd941) -> moving on (1 in a row)
+2026-10-06 12:08:19  [LOOP] 1 player tag(s) on screen | checked list size: 10
+2026-10-06 12:08:19  [SEE]  tag c41cd941 at x=299 y=181  -> attempts 1/2
+2026-10-06 12:08:19  [CLICK] checking 'lronFreekllz' (tag c41cd941) attempt 2/2, double right-click at (369, 303)
+2026-10-06 12:08:21  [MENU] 1 person(s): 1. IronFreekllz (lvl 113)
+2026-10-06 12:08:21  [WAIT] watching the scouting window for up to 3.0s ...
+2026-10-06 12:08:24  [RESULT] NO name change for 'lronFreekllz' (tag c41cd941) -> moving on (2 in a row)
+2026-10-06 12:08:25  [LOOP] 2 player tag(s) on screen | checked list size: 10
+2026-10-06 12:08:25  [SEE]  tag 2772053f at x=250 y=163  -> attempts 0/2
+2026-10-06 12:08:25  [SEE]  tag c41cd941 at x=299 y=181  -> attempts 2/2
+2026-10-06 12:08:25  [CLICK] checking 'Acrozoro' (tag 2772053f) attempt 1/2, double right-click at (314, 278)
+2026-10-06 12:08:26  [MENU] 1 person(s): 1. Acrozoro (lvl 126)
+2026-10-06 12:08:26  [WAIT] watching the scouting window for up to 3.0s ...
+2026-10-06 12:08:27  +--------------------------- PLAYER(S) CHECKED ---------------------------
+2026-10-06 12:08:27  | world #5   tag id: 2772053f   name read from head tag: Acrozoro
+2026-10-06 12:08:27  | people in the right-click menu: 1   |   scouting boxes changed: 1
+2026-10-06 12:08:27  | 1) RED   | menu: Acrozoro (lvl 126) | scouting: Acrozoro | pairing: MATCH
+2026-10-06 12:08:27  | totals so far: {'white': 7, 'red': 5}   (people checked: 12)
+2026-10-06 12:08:27  +--------------------------------------------------------------------------
+2026-10-06 12:08:27  [NEXT] colors ['red'] -> not the target, next player
+2026-10-06 12:08:29  [LOOP] 2 player tag(s) on screen | checked list size: 11
+2026-10-06 12:08:29  [SEE]  tag 2772053f at x=249 y=169  -> ALREADY CHECKED
+2026-10-06 12:08:29  [SEE]  tag c41cd941 at x=303 y=170  -> attempts 2/2
+2026-10-06 12:08:29  [HOP] >>> going to the next world. Reason: everyone visible is checked or out of attempts
+2026-10-06 12:08:29  [HOP] sending hotkey (Ctrl+Shift+Right)...
+2026-10-06 12:08:30  [HOP] saw 'Please wait...' box, waiting for 'Loading' box
+2026-10-06 12:08:35  [HOP] saw 'Loading - please wait.' box
+2026-10-06 12:08:36  [HOP] 'Loading' box is gone, letting players render...
+2026-10-06 12:08:37  [HOP] OK in 7.6s
+2026-10-06 12:08:37  [HOP] arrived in world #6 of this run. Total checked so far: 12
+2026-10-06 12:08:38  [LOOP] 1 player tag(s) on screen | checked list size: 11
+2026-10-06 12:08:38  [SEE]  tag 66565ffd at x=190 y=81  -> attempts 0/2
+2026-10-06 12:08:38  [WORLD] 1 player(s) = within the limit, I will check them one by one
+2026-10-06 12:08:38  [CLICK] checking 'Jeekstraw' (tag 66565ffd) attempt 1/2, double right-click at (256, 196)
+2026-10-06 12:08:39  [MENU] 1 person(s): 1. Jeekstraw (lvl 124)
+2026-10-06 12:08:39  [WAIT] watching the scouting window for up to 3.0s ...
+2026-10-06 12:08:40  +--------------------------- PLAYER(S) CHECKED ---------------------------
+2026-10-06 12:08:40  | world #6   tag id: 66565ffd   name read from head tag: Jeekstraw
+2026-10-06 12:08:40  | people in the right-click menu: 1   |   scouting boxes changed: 1
+2026-10-06 12:08:40  | 1) WHITE | menu: Jeekstraw (lvl 124) | scouting: Jeekstraw | pairing: MATCH
+2026-10-06 12:08:40  | totals so far: {'white': 8, 'red': 5}   (people checked: 13)
+2026-10-06 12:08:40  +--------------------------------------------------------------------------
+2026-10-06 12:08:40  [NEXT] colors ['white'] -> not the target, next player
+2026-10-06 12:08:42  [LOOP] 1 player tag(s) on screen | checked list size: 12
+2026-10-06 12:08:42  [SEE]  tag 66565ffd at x=190 y=81  -> ALREADY CHECKED
+2026-10-06 12:08:42  [HOP] >>> going to the next world. Reason: everyone visible is checked or out of attempts
+2026-10-06 12:08:42  [HOP] sending hotkey (Ctrl+Shift+Right)...
+2026-10-06 12:08:43  [HOP] saw 'Please wait...' box, waiting for 'Loading' box
+2026-10-06 12:08:48  [HOP] saw 'Loading - please wait.' box
+2026-10-06 12:08:49  [HOP] 'Loading' box is gone, letting players render...
+2026-10-06 12:08:50  [HOP] OK in 7.2s
+2026-10-06 12:08:50  [HOP] arrived in world #7 of this run. Total checked so far: 13
+2026-10-06 12:08:50  [LOOP] 0 player tag(s) on screen | checked list size: 12
+2026-10-06 12:08:50  [HOP] >>> going to the next world. Reason: nobody in this world
+2026-10-06 12:08:50  [HOP] sending hotkey (Ctrl+Shift+Right)...
+2026-10-06 12:08:52  [HOP] saw 'Please wait...' box, waiting for 'Loading' box
+2026-10-06 12:08:57  [HOP] saw 'Loading - please wait.' box
+2026-10-06 12:08:58  [HOP] 'Loading' box is gone, letting players render...
+2026-10-06 12:08:59  [HOP] OK in 8.0s
+2026-10-06 12:08:59  [HOP] arrived in world #8 of this run. Total checked so far: 13
+2026-10-06 12:08:59  [LOOP] 0 player tag(s) on screen | checked list size: 12
+2026-10-06 12:08:59  [HOP] >>> going to the next world. Reason: nobody in this world
+2026-10-06 12:08:59  [HOP] sending hotkey (Ctrl+Shift+Right)...
+2026-10-06 12:09:01  [HOP] saw 'Please wait...' box, waiting for 'Loading' box
+2026-10-06 12:09:07  [HOP] saw 'Loading - please wait.' box
+2026-10-06 12:09:07  [HOP] 'Loading' box is gone, letting players render...
+2026-10-06 12:09:08  [HOP] OK in 8.3s
+2026-10-06 12:09:08  [HOP] arrived in world #9 of this run. Total checked so far: 13
+2026-10-06 12:09:09  [LOOP] 0 player tag(s) on screen | checked list size: 12
+2026-10-06 12:09:09  [HOP] >>> going to the next world. Reason: nobody in this world
+2026-10-06 12:09:09  [HOP] sending hotkey (Ctrl+Shift+Right)...
+2026-10-06 12:09:11  [HOP] saw 'Please wait...' box, waiting for 'Loading' box
+2026-10-06 12:09:16  [HOP] saw 'Loading - please wait.' box
+2026-10-06 12:09:16  [HOP] 'Loading' box is gone, letting players render...
+2026-10-06 12:09:17  [HOP] OK in 8.4s
+2026-10-06 12:09:17  [HOP] arrived in world #10 of this run. Total checked so far: 13
+2026-10-06 12:09:18  [LOOP] 12 player tag(s) on screen | checked list size: 12
+2026-10-06 12:09:18  [SEE]  tag 1835bfbc at x=178 y=13  -> attempts 0/2
+2026-10-06 12:09:18  [SEE]  tag 7858a0fa at x=190 y=38  -> attempts 0/2
+2026-10-06 12:09:18  [SEE]  tag 6f15919f at x=286 y=57  -> attempts 0/2
+2026-10-06 12:09:18  [SEE]  tag 1b8f3b04 at x=144 y=76  -> attempts 0/2
+2026-10-06 12:09:18  [SEE]  tag cb43d931 at x=157 y=97  -> attempts 0/2
+2026-10-06 12:09:18  [SEE]  tag 3a7c0dcf at x=123 y=105  -> attempts 0/2
+2026-10-06 12:09:18  [SEE]  tag 291650de at x=252 y=116  -> attempts 0/2
+2026-10-06 12:09:18  [SEE]  tag a9f0a14d at x=132 y=140  -> attempts 0/2
+2026-10-06 12:09:18  [SEE]  tag 49f92504 at x=291 y=149  -> attempts 0/2
+2026-10-06 12:09:18  [SEE]  tag bee4638f at x=240 y=164  -> attempts 0/2
+2026-10-06 12:09:18  [SEE]  tag 43aea0e3 at x=121 y=189  -> attempts 0/2
+2026-10-06 12:09:18  [SEE]  tag 7906d6bc at x=196 y=242  -> attempts 0/2
+2026-10-06 12:09:18  [HOP] >>> going to the next world. Reason: too many players (12 > 5)
+2026-10-06 12:09:18  [HOP] sending hotkey (Ctrl+Shift+Right)...
+2026-10-06 12:09:20  [HOP] saw 'Please wait...' box, waiting for 'Loading' box
+2026-10-06 12:09:26  [HOP] saw 'Loading - please wait.' box
+2026-10-06 12:09:26  [HOP] 'Loading' box is gone, letting players render...
+2026-10-06 12:09:27  [HOP] OK in 8.5s
+2026-10-06 12:09:27  [HOP] arrived in world #11 of this run. Total checked so far: 13
+2026-10-06 12:09:28  [LOOP] 0 player tag(s) on screen | checked list size: 12
+2026-10-06 12:09:28  [HOP] >>> going to the next world. Reason: nobody in this world
+2026-10-06 12:09:28  [HOP] sending hotkey (Ctrl+Shift+Right)...
+2026-10-06 12:09:30  [HOP] saw 'Please wait...' box, waiting for 'Loading' box
+2026-10-06 12:09:36  [HOP] saw 'Loading - please wait.' box
+2026-10-06 12:09:36  [HOP] 'Loading' box is gone, letting players render...
+2026-10-06 12:09:37  [HOP] OK in 9.1s
+2026-10-06 12:09:37  [HOP] arrived in world #12 of this run. Total checked so far: 13
+2026-10-06 12:09:38  [LOOP] 1 player tag(s) on screen | checked list size: 12
+2026-10-06 12:09:38  [SEE]  tag bdb01fb0 at x=246 y=164  -> attempts 0/2
+2026-10-06 12:09:38  [WORLD] 1 player(s) = within the limit, I will check them one by one
+2026-10-06 12:09:38  [CLICK] checking 'TzThik-Kok' (tag bdb01fb0) attempt 1/2, double right-click at (314, 279)
+2026-10-06 12:09:40  [MENU] 1 person(s): 1. TzThik-Kok (lvl 119)
+2026-10-06 12:09:40  [WAIT] watching the scouting window for up to 3.0s ...
+2026-10-06 12:09:41  +--------------------------- PLAYER(S) CHECKED ---------------------------
+2026-10-06 12:09:41  | world #12   tag id: bdb01fb0   name read from head tag: TzThik-Kok
+2026-10-06 12:09:41  | people in the right-click menu: 1   |   scouting boxes changed: 1
+2026-10-06 12:09:41  | 1) WHITE | menu: TzThik-Kok (lvl 119) | scouting: TzThik-Kok | pairing: MATCH
+2026-10-06 12:09:41  | totals so far: {'white': 9, 'red': 5}   (people checked: 14)
+2026-10-06 12:09:41  +--------------------------------------------------------------------------
+2026-10-06 12:09:41  [NEXT] colors ['white'] -> not the target, next player
+2026-10-06 12:09:42  [LOOP] 1 player tag(s) on screen | checked list size: 13
+2026-10-06 12:09:42  [SEE]  tag bdb01fb0 at x=246 y=164  -> ALREADY CHECKED
+2026-10-06 12:09:42  [HOP] >>> going to the next world. Reason: everyone visible is checked or out of attempts
+2026-10-06 12:09:42  [HOP] sending hotkey (Ctrl+Shift+Right)...
+2026-10-06 12:09:44  [HOP] saw 'Please wait...' box, waiting for 'Loading' box
+2026-10-06 12:09:49  [HOP] saw 'Loading - please wait.' box
+2026-10-06 12:09:49  [HOP] 'Loading' box is gone, letting players render...
+2026-10-06 12:09:50  [HOP] OK in 7.7s
+2026-10-06 12:09:50  [HOP] arrived in world #13 of this run. Total checked so far: 14
+2026-10-06 12:09:51  [LOOP] 0 player tag(s) on screen | checked list size: 13
+2026-10-06 12:09:51  [HOP] >>> going to the next world. Reason: nobody in this world
+2026-10-06 12:09:51  [HOP] sending hotkey (Ctrl+Shift+Right)...
+2026-10-06 12:09:53  [HOP] saw 'Please wait...' box, waiting for 'Loading' box
+2026-10-06 12:09:58  [HOP] saw 'Loading - please wait.' box
+2026-10-06 12:09:59  [HOP] 'Loading' box is gone, letting players render...
+2026-10-06 12:10:00  [HOP] OK in 8.3s
+2026-10-06 12:10:00  [HOP] arrived in world #14 of this run. Total checked so far: 14
+2026-10-06 12:10:00  [LOOP] 3 player tag(s) on screen | checked list size: 13
+2026-10-06 12:10:00  [SEE]  tag aac309ac at x=255 y=158  -> attempts 0/2
+2026-10-06 12:10:00  [SEE]  tag 1f8df70c at x=210 y=184  -> attempts 0/2
+2026-10-06 12:10:00  [SEE]  tag 66e23c15 at x=196 y=243  -> attempts 0/2
+2026-10-06 12:10:00  [WORLD] 3 player(s) = within the limit, I will check them one by one
+2026-10-06 12:10:00  [CLICK] checking 'SLADDI' (tag aac309ac) attempt 1/2, double right-click at (314, 273)
+2026-10-06 12:10:02  [MENU] 1 person(s): 1. SLADDI (lvl 123)
+2026-10-06 12:10:02  [WAIT] watching the scouting window for up to 3.0s ...
+2026-10-06 12:10:03  +--------------------------- PLAYER(S) CHECKED ---------------------------
+2026-10-06 12:10:03  | world #14   tag id: aac309ac   name read from head tag: SLADDI
+2026-10-06 12:10:03  | people in the right-click menu: 1   |   scouting boxes changed: 1
+2026-10-06 12:10:03  | 1) GREEN | menu: SLADDI (lvl 123) | scouting: SLADDI | pairing: MATCH
+2026-10-06 12:10:03  | totals so far: {'white': 9, 'red': 5, 'green': 1}   (people checked: 15)
+2026-10-06 12:10:03  +--------------------------------------------------------------------------
+2026-10-06 12:10:03  **********************************************************************
+2026-10-06 12:10:03  *** TARGET FOUND (GREEN): SLADDI   LEVEL: 123
+2026-10-06 12:10:03  **********************************************************************
+2026-10-06 12:10:03  [ALERT] TARGET FOUND: SLADDI (level 123) - green border! Bot stopped. The right-click menu is still open on the player(s).
+2026-10-06 12:10:03  [ALERT] bot is PAUSED (no clicks, no hops). The alarm repeats until you press Ctrl+C.
+2026-10-06 12:10:39  [STOP] stopped by you (Ctrl+C).
+2026-10-06 12:10:58  [OCR] READY (Tesseract 5.4.0.20240606). Names and levels can be read.
+2026-10-06 12:10:58  [START] running. Ctrl+C or slam the mouse into a screen corner to stop.
+2026-10-06 12:10:58  [START] rules: hop if players < 1 or > 5
+2026-10-06 12:10:58  [LOOP] 2 player tag(s) on screen | checked list size: 0
+2026-10-06 12:10:58  [SEE]  tag 1f8df70c at x=210 y=184  -> attempts 0/2
+2026-10-06 12:10:58  [SEE]  tag 66e23c15 at x=196 y=243  -> attempts 0/2
+2026-10-06 12:10:58  [WORLD] 2 player(s) = within the limit, I will check them one by one
+2026-10-06 12:10:58  [CLICK] checking '6tBS4QIP' (tag 1f8df70c) attempt 1/2, double right-click at (280, 305)
+2026-10-06 12:11:00  [MENU] 2 person(s): 1. 13320 (lvl 125)  |  2. 6ft3SmolP (lvl 125)
+2026-10-06 12:11:00  [WAIT] watching the scouting window for up to 3.0s ...
+2026-10-06 12:11:01  [WARN] scouting window changed, but no name box contains the change
+2026-10-06 12:11:01  [RESULT] NO name change for '6tBS4QIP' (tag 1f8df70c) -> moving on (1 in a row)
+2026-10-06 12:11:03  [LOOP] 2 player tag(s) on screen | checked list size: 0
+2026-10-06 12:11:03  [SEE]  tag 1f8df70c at x=210 y=184  -> attempts 1/2
+2026-10-06 12:11:03  [SEE]  tag 66e23c15 at x=196 y=243  -> attempts 0/2
+2026-10-06 12:11:03  [CLICK] checking 'BulmsroiS0O' (tag 66e23c15) attempt 1/2, double right-click at (265, 358)
+2026-10-06 12:11:04  [MENU] 1 person(s): 1. Bulmaro159 (lvl 123)
+2026-10-06 12:11:04  [WAIT] watching the scouting window for up to 3.0s ...
+2026-10-06 12:11:05  +--------------------------- PLAYER(S) CHECKED ---------------------------
+2026-10-06 12:11:05  | world #1   tag id: 66e23c15   name read from head tag: BulmsroiS0O
+2026-10-06 12:11:05  | people in the right-click menu: 1   |   scouting boxes changed: 1
+2026-10-06 12:11:05  | 1) WHITE | menu: Bulmaro159 (lvl 123) | scouting: Butmaro150 | pairing: MATCH
+2026-10-06 12:11:05  | totals so far: {'white': 1}   (people checked: 1)
+2026-10-06 12:11:05  +--------------------------------------------------------------------------
+2026-10-06 12:11:05  [NEXT] colors ['white'] -> not the target, next player
+2026-10-06 12:11:07  [LOOP] 2 player tag(s) on screen | checked list size: 1
+2026-10-06 12:11:07  [SEE]  tag 1f8df70c at x=210 y=184  -> attempts 1/2
+2026-10-06 12:11:07  [SEE]  tag 66e23c15 at x=196 y=243  -> ALREADY CHECKED
+2026-10-06 12:11:07  [CLICK] checking '6tBS4QIP' (tag 1f8df70c) attempt 2/2, double right-click at (280, 312)
+2026-10-06 12:11:08  [MENU] 2 person(s): 1. 13320 (lvl 125)  |  2. 6ft3SmolP (lvl 125)
+2026-10-06 12:11:08  [WAIT] watching the scouting window for up to 3.0s ...
+2026-10-06 12:11:10  +--------------------------- PLAYER(S) CHECKED ---------------------------
+2026-10-06 12:11:10  | world #1   tag id: 1f8df70c   name read from head tag: 6tBS4QIP
+2026-10-06 12:11:10  | people in the right-click menu: 2   |   scouting boxes changed: 1
+2026-10-06 12:11:10  | 1) RED   | menu: 13320 (lvl 125) | scouting: 13320 TLIWES | pairing: MATCH
+2026-10-06 12:11:10  | in the menu but NO scouting change: ['6ft3SmolP']
+2026-10-06 12:11:10  | totals so far: {'white': 1, 'red': 1}   (people checked: 2)
+2026-10-06 12:11:10  +--------------------------------------------------------------------------
+2026-10-06 12:11:10  [WARN] menu shows 2 people but 1 scouting box(es) changed (already-scouted names don't change the window; or OCR missed someone)
+2026-10-06 12:11:10  [NEXT] colors ['red'] -> not the target, next player
+2026-10-06 12:11:12  [LOOP] 2 player tag(s) on screen | checked list size: 2
+2026-10-06 12:11:12  [SEE]  tag 1f8df70c at x=210 y=184  -> ALREADY CHECKED
+2026-10-06 12:11:12  [SEE]  tag 66e23c15 at x=196 y=243  -> ALREADY CHECKED
+2026-10-06 12:11:12  [HOP] >>> going to the next world. Reason: everyone visible is checked or out of attempts
+2026-10-06 12:11:12  [HOP] sending hotkey (Ctrl+Shift+Right)...
+2026-10-06 12:11:13  [HOP] saw 'Please wait...' box, waiting for 'Loading' box
+2026-10-06 12:11:17  [HOP] saw 'Loading - please wait.' box
+2026-10-06 12:11:18  [HOP] 'Loading' box is gone, letting players render...
+2026-10-06 12:11:19  [HOP] OK in 7.0s
+2026-10-06 12:11:19  [HOP] arrived in world #2 of this run. Total checked so far: 2
+2026-10-06 12:11:20  [LOOP] 0 player tag(s) on screen | checked list size: 2
+2026-10-06 12:11:20  [HOP] >>> going to the next world. Reason: nobody in this world
+2026-10-06 12:11:20  [HOP] sending hotkey (Ctrl+Shift+Right)...
+2026-10-06 12:11:22  [HOP] saw 'Please wait...' box, waiting for 'Loading' box
+2026-10-06 12:11:27  [HOP] saw 'Loading - please wait.' box
+2026-10-06 12:11:28  [HOP] 'Loading' box is gone, letting players render...
+2026-10-06 12:11:29  [HOP] OK in 8.7s
+2026-10-06 12:11:29  [HOP] arrived in world #3 of this run. Total checked so far: 2
+2026-10-06 12:11:29  [LOOP] 1 player tag(s) on screen | checked list size: 2
+2026-10-06 12:11:29  [SEE]  tag 8e1dcb6a at x=278 y=69  -> attempts 0/2
+2026-10-06 12:11:29  [WORLD] 1 player(s) = within the limit, I will check them one by one
+2026-10-06 12:11:29  [CLICK] checking 'Robjee' (tag 8e1dcb6a) attempt 1/2, double right-click at (337, 187)
+2026-10-06 12:11:31  [MENU] 1 person(s): 1. Robjee (lvl 126)
+2026-10-06 12:11:31  [WAIT] watching the scouting window for up to 3.0s ...
+2026-10-06 12:11:32  +--------------------------- PLAYER(S) CHECKED ---------------------------
+2026-10-06 12:11:32  | world #3   tag id: 8e1dcb6a   name read from head tag: Robjee
+2026-10-06 12:11:32  | people in the right-click menu: 1   |   scouting boxes changed: 1
+2026-10-06 12:11:32  | 1) RED   | menu: Robjee (lvl 126) | scouting: Robjee | pairing: MATCH
+2026-10-06 12:11:32  | totals so far: {'white': 1, 'red': 2}   (people checked: 3)
+2026-10-06 12:11:32  +--------------------------------------------------------------------------
+2026-10-06 12:11:32  [NEXT] colors ['red'] -> not the target, next player
+2026-10-06 12:11:33  [LOOP] 1 player tag(s) on screen | checked list size: 3
+2026-10-06 12:11:33  [SEE]  tag 8e1dcb6a at x=278 y=69  -> ALREADY CHECKED
+2026-10-06 12:11:33  [HOP] >>> going to the next world. Reason: everyone visible is checked or out of attempts
+2026-10-06 12:11:33  [HOP] sending hotkey (Ctrl+Shift+Right)...
+2026-10-06 12:11:35  [HOP] saw 'Please wait...' box, waiting for 'Loading' box
+2026-10-06 12:11:40  [HOP] saw 'Loading - please wait.' box
+2026-10-06 12:11:40  [HOP] 'Loading' box is gone, letting players render...
+2026-10-06 12:11:41  [HOP] OK in 7.4s
+2026-10-06 12:11:41  [HOP] arrived in world #4 of this run. Total checked so far: 3
+2026-10-06 12:11:42  [LOOP] 1 player tag(s) on screen | checked list size: 3
+2026-10-06 12:11:42  [SEE]  tag 1a505a1a at x=242 y=169  -> attempts 0/2
+2026-10-06 12:11:42  [WORLD] 1 player(s) = within the limit, I will check them one by one
+2026-10-06 12:11:42  [CLICK] checking 'SimpyScrub' (tag 1a505a1a) attempt 1/2, double right-click at (313, 287)
+2026-10-06 12:11:43  [MENU] 1 person(s): 1. SimpyScrub (lvl 102)
+2026-10-06 12:11:43  [WAIT] watching the scouting window for up to 3.0s ...
+2026-10-06 12:11:45  +--------------------------- PLAYER(S) CHECKED ---------------------------
+2026-10-06 12:11:45  | world #4   tag id: 1a505a1a   name read from head tag: SimpyScrub
+2026-10-06 12:11:45  | people in the right-click menu: 1   |   scouting boxes changed: 1
+2026-10-06 12:11:45  | 1) WHITE | menu: SimpyScrub (lvl 102) | scouting: SimpyScrub | pairing: MATCH
+2026-10-06 12:11:45  | totals so far: {'white': 2, 'red': 2}   (people checked: 4)
+2026-10-06 12:11:45  +--------------------------------------------------------------------------
+2026-10-06 12:11:45  [NEXT] colors ['white'] -> not the target, next player
+2026-10-06 12:11:46  [LOOP] 1 player tag(s) on screen | checked list size: 4
+2026-10-06 12:11:46  [SEE]  tag 1a505a1a at x=242 y=169  -> ALREADY CHECKED
+2026-10-06 12:11:46  [HOP] >>> going to the next world. Reason: everyone visible is checked or out of attempts
+2026-10-06 12:11:46  [HOP] sending hotkey (Ctrl+Shift+Right)...
+2026-10-06 12:11:47  [HOP] saw 'Please wait...' box, waiting for 'Loading' box
+2026-10-06 12:12:17  [HOP] FAIL: timed out in state WAIT_LOADING (widest box seen: 78px)
+2026-10-06 12:12:17  [WARN] hop failed (1/3)
+2026-10-06 12:12:17  [LOOP] 2 player tag(s) on screen | checked list size: 4
+2026-10-06 12:12:17  [SEE]  tag a249b98f at x=239 y=167  -> attempts 0/2
+2026-10-06 12:12:17  [SEE]  tag 2baee986 at x=216 y=182  -> attempts 0/2
+2026-10-06 12:12:17  [CLICK] checking 'Fangfang888' (tag a249b98f) attempt 1/2, double right-click at (313, 285)
+2026-10-06 12:12:19  [MENU] 1 person(s): 1. Fangfang888 (lvl 124)
+2026-10-06 12:12:19  [WAIT] watching the scouting window for up to 3.0s ...
+2026-10-06 12:12:20  +--------------------------- PLAYER(S) CHECKED ---------------------------
+2026-10-06 12:12:20  | world #4   tag id: a249b98f   name read from head tag: Fangfang888
+2026-10-06 12:12:20  | people in the right-click menu: 1   |   scouting boxes changed: 1
+2026-10-06 12:12:20  | 1) WHITE | menu: Fangfang888 (lvl 124) | scouting: Fangfang888 | pairing: MATCH
+2026-10-06 12:12:20  | totals so far: {'white': 3, 'red': 2}   (people checked: 5)
+2026-10-06 12:12:20  +--------------------------------------------------------------------------
+2026-10-06 12:12:20  [NEXT] colors ['white'] -> not the target, next player
+2026-10-06 12:12:22  [LOOP] 2 player tag(s) on screen | checked list size: 5
+2026-10-06 12:12:22  [SEE]  tag a249b98f at x=239 y=167  -> ALREADY CHECKED
+2026-10-06 12:12:22  [SEE]  tag 2baee986 at x=216 y=182  -> attempts 0/2
+2026-10-06 12:12:22  [CLICK] checking 'Sssilend' (tag 2baee986) attempt 1/2, double right-click at (279, 297)
+2026-10-06 12:12:23  [MENU] 1 person(s): 1. SssilenZ (lvl 12)
+2026-10-06 12:12:23  [WAIT] watching the scouting window for up to 3.0s ...
+2026-10-06 12:12:24  +--------------------------- PLAYER(S) CHECKED ---------------------------
+2026-10-06 12:12:24  | world #4   tag id: 2baee986   name read from head tag: Sssilend
+2026-10-06 12:12:24  | people in the right-click menu: 1   |   scouting boxes changed: 1
+2026-10-06 12:12:24  | 1) RED   | menu: SssilenZ (lvl 12) | scouting: Sssilen2 | pairing: MATCH
+2026-10-06 12:12:24  | totals so far: {'white': 3, 'red': 3}   (people checked: 6)
+2026-10-06 12:12:24  +--------------------------------------------------------------------------
+2026-10-06 12:12:24  [NEXT] colors ['red'] -> not the target, next player
+2026-10-06 12:12:26  [LOOP] 2 player tag(s) on screen | checked list size: 6
+2026-10-06 12:12:26  [SEE]  tag a249b98f at x=186 y=156  -> ALREADY CHECKED
+2026-10-06 12:12:26  [SEE]  tag 0a0fa47f at x=216 y=182  -> attempts 0/2
+2026-10-06 12:12:26  [CLICK] checking 'Sesilend' (tag 0a0fa47f) attempt 1/2, double right-click at (279, 297)
+2026-10-06 12:12:28  [MENU] 2 person(s): 1. SssilenZ (lvl 12)  |  2. Fangfang888 (lvl 124)
+2026-10-06 12:12:28  [WAIT] watching the scouting window for up to 3.0s ...
+2026-10-06 12:12:29  +--------------------------- PLAYER(S) CHECKED ---------------------------
+2026-10-06 12:12:29  | world #4   tag id: 0a0fa47f   name read from head tag: Sesilend
+2026-10-06 12:12:29  | people in the right-click menu: 2   |   scouting boxes changed: 1
+2026-10-06 12:12:29  | 1) WHITE | menu: Fangfang888 (lvl 124) | scouting: Fangfang888 | pairing: MATCH
+2026-10-06 12:12:29  | in the menu but NO scouting change: ['SssilenZ']
+2026-10-06 12:12:29  | totals so far: {'white': 4, 'red': 3}   (people checked: 7)
+2026-10-06 12:12:29  +--------------------------------------------------------------------------
+2026-10-06 12:12:29  [WARN] menu shows 2 people but 1 scouting box(es) changed (already-scouted names don't change the window; or OCR missed someone)
+2026-10-06 12:12:29  [NEXT] colors ['white'] -> not the target, next player
+2026-10-06 12:12:31  [LOOP] 2 player tag(s) on screen | checked list size: 7
+2026-10-06 12:12:31  [SEE]  tag 2cac6bc8 at x=141 y=146  -> attempts 0/2
+2026-10-06 12:12:31  [SEE]  tag 2baee986 at x=216 y=182  -> ALREADY CHECKED
+2026-10-06 12:12:31  [CLICK] checking 'Fangfeng888' (tag 2cac6bc8) attempt 1/2, double right-click at (215, 264)
+2026-10-06 12:12:34  [MENU] could not read any person (raw OCR: 'Fangfang3oo | ssilend | Walkhere | Cancel | 333 | 334 | -F36 | _oFF | rd | All Game Public Private Channel Clan | On On Os On On')
+2026-10-06 12:12:34  [WAIT] watching the scouting window for up to 3.0s ...
+2026-10-06 12:12:37  [RESULT] NO name change for 'Fangfeng888' (tag 2cac6bc8) -> moving on (1 in a row)
+2026-10-06 12:12:38  [LOOP] 2 player tag(s) on screen | checked list size: 7
+2026-10-06 12:12:38  [SEE]  tag 2baee986 at x=216 y=182  -> ALREADY CHECKED
+2026-10-06 12:12:38  [SEE]  tag a249b98f at x=170 y=207  -> ALREADY CHECKED
+2026-10-06 12:12:38  [HOP] >>> going to the next world. Reason: everyone visible is checked or out of attempts
+2026-10-06 12:12:38  [HOP] sending hotkey (Ctrl+Shift+Right)...
+2026-10-06 12:12:39  [HOP] saw 'Please wait...' box, waiting for 'Loading' box
+2026-10-06 12:12:45  [HOP] saw 'Loading - please wait.' box
+2026-10-06 12:12:45  [HOP] 'Loading' box is gone, letting players render...
+2026-10-06 12:12:46  [HOP] OK in 8.0s
+2026-10-06 12:12:46  [HOP] arrived in world #5 of this run. Total checked so far: 7
+2026-10-06 12:12:47  [LOOP] 1 player tag(s) on screen | checked list size: 7
+2026-10-06 12:12:47  [SEE]  tag ee148a64 at x=182 y=74  -> attempts 0/2
+2026-10-06 12:12:47  [WORLD] 1 player(s) = within the limit, I will check them one by one
+2026-10-06 12:12:47  [CLICK] checking 'FludsWerson' (tag ee148a64) attempt 1/2, double right-click at (255, 190)
+2026-10-06 12:12:49  [MENU] 1 person(s): 1. FludsWerson (lvl 118)
+2026-10-06 12:12:49  [WAIT] watching the scouting window for up to 3.0s ...
+2026-10-06 12:12:50  +--------------------------- PLAYER(S) CHECKED ---------------------------
+2026-10-06 12:12:50  | world #5   tag id: ee148a64   name read from head tag: FludsWerson
+2026-10-06 12:12:50  | people in the right-click menu: 1   |   scouting boxes changed: 1
+2026-10-06 12:12:50  | 1) WHITE | menu: FludsWerson (lvl 118) | scouting: FludsWerson | pairing: MATCH
+2026-10-06 12:12:50  | totals so far: {'white': 5, 'red': 3}   (people checked: 8)
+2026-10-06 12:12:50  +--------------------------------------------------------------------------
+2026-10-06 12:12:50  [NEXT] colors ['white'] -> not the target, next player
+2026-10-06 12:12:51  [LOOP] 1 player tag(s) on screen | checked list size: 8
+2026-10-06 12:12:51  [SEE]  tag ee148a64 at x=182 y=74  -> ALREADY CHECKED
+2026-10-06 12:12:51  [HOP] >>> going to the next world. Reason: everyone visible is checked or out of attempts
+2026-10-06 12:12:51  [HOP] sending hotkey (Ctrl+Shift+Right)...
+2026-10-06 12:12:53  [HOP] saw 'Please wait...' box, waiting for 'Loading' box
+2026-10-06 12:12:58  [HOP] saw 'Loading - please wait.' box
+2026-10-06 12:12:58  [HOP] 'Loading' box is gone, letting players render...
+2026-10-06 12:12:59  [HOP] OK in 7.5s
+2026-10-06 12:12:59  [HOP] arrived in world #6 of this run. Total checked so far: 8
+2026-10-06 12:13:00  [LOOP] 2 player tag(s) on screen | checked list size: 8
+2026-10-06 12:13:00  [SEE]  tag add0f650 at x=244 y=169  -> attempts 0/2
+2026-10-06 12:13:00  [SEE]  tag f76b3011 at x=216 y=184  -> attempts 0/2
+2026-10-06 12:13:00  [WORLD] 2 player(s) = within the limit, I will check them one by one
+2026-10-06 12:13:00  [CLICK] checking 'FullPenoYy' (tag add0f650) attempt 1/2, double right-click at (313, 284)
+2026-10-06 12:13:02  [MENU] 2 person(s): 1. FullPenoWv (lvl 12)  |  2. FullPenoQv (lvl 124)
+2026-10-06 12:13:02  [WAIT] watching the scouting window for up to 3.0s ...
+2026-10-06 12:13:03  +--------------------------- PLAYER(S) CHECKED ---------------------------
+2026-10-06 12:13:03  | world #6   tag id: add0f650   name read from head tag: FullPenoYy
+2026-10-06 12:13:03  | people in the right-click menu: 2   |   scouting boxes changed: 1
+2026-10-06 12:13:03  | 1) WHITE | menu: FullPenoQv (lvl 124) | scouting: FutLPeno9v | pairing: MATCH
+2026-10-06 12:13:03  | in the menu but NO scouting change: ['FullPenoWv']
+2026-10-06 12:13:03  | totals so far: {'white': 6, 'red': 3}   (people checked: 9)
+2026-10-06 12:13:03  +--------------------------------------------------------------------------
+2026-10-06 12:13:03  [WARN] menu shows 2 people but 1 scouting box(es) changed (already-scouted names don't change the window; or OCR missed someone)
+2026-10-06 12:13:03  [NEXT] colors ['white'] -> not the target, next player
+2026-10-06 12:13:04  [LOOP] 2 player tag(s) on screen | checked list size: 9
+2026-10-06 12:13:04  [SEE]  tag add0f650 at x=244 y=169  -> ALREADY CHECKED
+2026-10-06 12:13:04  [SEE]  tag f76b3011 at x=216 y=184  -> attempts 0/2
+2026-10-06 12:13:04  [CLICK] checking 'Arup' (tag f76b3011) attempt 1/2, double right-click at (280, 304)
+2026-10-06 12:13:06  [MENU] 2 person(s): 1. Peaberry (lvl 124)  |  2. VixRips (lvl 98)
+2026-10-06 12:13:06  [WAIT] watching the scouting window for up to 3.0s ...
+2026-10-06 12:13:07  +--------------------------- PLAYER(S) CHECKED ---------------------------
+2026-10-06 12:13:07  | world #6   tag id: f76b3011   name read from head tag: Arup
+2026-10-06 12:13:07  | people in the right-click menu: 2   |   scouting boxes changed: 2
+2026-10-06 12:13:07  | 1) WHITE | menu: Peaberry (lvl 124) | scouting: Peaberry | pairing: MATCH
+2026-10-06 12:13:07  | 2) WHITE | menu: VixRips (lvl 98) | scouting: VixRips | pairing: MATCH
+2026-10-06 12:13:07  | totals so far: {'white': 8, 'red': 3}   (people checked: 11)
+2026-10-06 12:13:07  +--------------------------------------------------------------------------
+2026-10-06 12:13:07  [NEXT] colors ['white', 'white'] -> not the target, next player
+2026-10-06 12:13:09  [LOOP] 2 player tag(s) on screen | checked list size: 10
+2026-10-06 12:13:09  [SEE]  tag add0f650 at x=244 y=169  -> ALREADY CHECKED
+2026-10-06 12:13:09  [SEE]  tag f76b3011 at x=216 y=184  -> ALREADY CHECKED
+2026-10-06 12:13:09  [HOP] >>> going to the next world. Reason: everyone visible is checked or out of attempts
+2026-10-06 12:13:09  [HOP] sending hotkey (Ctrl+Shift+Right)...
+2026-10-06 12:13:10  [HOP] saw 'Please wait...' box, waiting for 'Loading' box
+2026-10-06 12:13:14  [STOP] stopped by you (Ctrl+C).

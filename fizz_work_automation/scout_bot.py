@@ -1,26 +1,115 @@
 # =====================================================================================
-#  scout_bot.py  -  steps 1-6 in ONE file   (VERSION 4: stacked players + fixed OCR)
+#  scout_bot.py  -  VERSION 6   (clean terminal + full debug file log + level filter)
+# =====================================================================================
 #
-#  What is new in version 4 (marked "# V4:" in the code):
-#   * The right-click menu is now read from a bigger area centered on the click, and with a
-#     text-color filter (menu text is always pure bright colors), so ALL people in it are read.
-#   * The scouting window boxes have TWO lines (label + name). Now the LAST line is read as the name.
-#   * Stacked players (many people standing on one tile = ONE tag on screen): after the double
-#     right-click, the menu gives every person's name + level, the scouting window changes for
-#     several boxes at once, and each box is matched to its menu entry (by name, else by order).
-#   * Any GREEN box inside a stack triggers the alarm, and the alarm names the right person.
-#   * New test mode:  --menu-test
+#  >>> NOTE TO ANY AI ASSISTANT READING THIS FILE <<<
+#  This header is the project's MEMORY. The user will often paste ONLY this file, so everything you
+#  need to know is here. Read it fully before changing anything. Every time you produce a NEW VERSION:
+#    1. Bump the version number (title line above, VERSION in CONFIG) and add a CHANGELOG entry below.
+#    2. Add every new user requirement / decision / preference to the sections below (keep them accurate).
+#    3. Mark changed code with  "# V<n>:"  comments (n = the new version).
+#    4. Return the COMPLETE file (never "rest unchanged"), then run a syntax check if you can and tell the
+#       user honestly what you could NOT test (you cannot see their game or screen).
+#    5. Keep ALL debug logging in the FILE log (the user needs it when something breaks) and keep the
+#       TERMINAL clean and readable (see LOGGING DESIGN).
+#    6. Every tunable number/flag/path goes into CONFIG and must be overridable with  --set NAME=VALUE.
+#    7. Never delete this header. Keep the "how to install" section correct (Windows only).
 #
-#  Output files: ONLY scout_log.txt (everything printed in the terminal is appended there).
+# -------------------------------------------------------------------------------------
+#  WHAT THIS PROJECT IS
+# -------------------------------------------------------------------------------------
+#  A screen-reading bot for RuneLite (Old School RuneScape) on Windows. The game runs on a VPS the user
+#  cannot change (no window selection possible), so the bot works only with SCREEN PIXELS: it takes
+#  screenshots of fixed screen regions, finds things with OpenCV, clicks/types with pyautogui/SendInput.
+#  It runs 24/7 on several PCs until the user stops it (Ctrl+C or mouse into a screen corner).
+#  The camera in the game is mostly fixed but moves a bit now and then.
+#  The user uses the RuneLite plugin "Scouting by Louten": when you double right-click a player, the plugin's
+#  window shows a box with the player's name; the box BORDER color means: WHITE or RED = not the target,
+#  GREEN = THE TARGET (alarm!). Each box has 2 lines: a label ("SHADOW TBOW", "No good items",
+#  "IN LEECHLIST!") and under it the player name.
 #
-#  REQUIREMENTS (Windows only: the script uses ctypes.windll and winsound)
-#   Python 3.10+  https://www.python.org/downloads/   (tick "Add python.exe to PATH")
-#   Tesseract OCR (program):   winget install --id UB-Mannheim.TesseractOCR -e
-#   Python packages:           python -m pip install opencv-python numpy pyautogui pytesseract pillow
-#   Optional (mp3 alarm only): python -m pip install pygame        (a .wav alarm needs nothing extra)
+# -------------------------------------------------------------------------------------
+#  THE USER'S ORIGINAL RULES (verbatim intent, keep them working)
+# -------------------------------------------------------------------------------------
+#   1. Count how many people are in the lobby (people = the CYAN name tags above their heads; everyone
+#      has a different name).
+#   2. If more than 5 or no people at all, go to the next world by pressing Ctrl+Shift+Right Arrow
+#      (look at the black "Please wait" box on the upper left of the game, then it says
+#      "Loading - please wait." in that box; when it is gone the world has changed).
+#   3. If 5 or fewer people, go to the next step.
+#   4. Make a list of the people in the lobby and go through them one by one (players may move around
+#      meanwhile).
+#   5. When you run out of people to check in the lobby, hop to the next world and start checking there.
+#   6. Double right-click on the person's BODY (a bit below their head, which is a bit below the cyan tag).
+#   7. Look for a NAME CHANGE in the scouting window.
+#   8. If a name change happened: add the player to the CHECKED list so they are never double-clicked again.
+#        - border WHITE or RED -> move on to other people (step 4)
+#        - border GREEN       -> ALARM (play a sound / push notification) and STOP everything; the user will
+#                                talk to the player and restart the program by hand afterwards.
+#   9. If NO name change happened -> move on to the other people.
+#  10. ALSO alarm if anything else unexpected happens that is not in these steps.
+#  Other answers from the user: do NOT auto-hop after a target is found (wait/stop for the user);
+#  run 24/7 until the user turns it off.
 #
-#  MODES:
-#   python scout_bot.py                real loop (5 s countdown first)
+#  EXTRA RULES ADDED LATER
+#   * STACKS: many players often stand on the same tile; the game shows them as ONE cyan tag. When you
+#     right-click that spot the menu lists EVERY person (5-6 lines each: Walk here / Follow / Trade with /
+#     Lookup / Investigate / Report <name> (level-N)). The scouting plugin then updates SEVERAL boxes at
+#     once, in the order they stand. The bot must pair each changed box with its menu entry (by name,
+#     else by order) and check each person like a single player. A green box anywhere in a stack = alarm.
+#   * PLAYER LIMIT: a stack counts as ONE player for the MAX_PLAYERS rule (stacks are normally 4-5 people at
+#     most, so that is acceptable). More than MAX_PLAYERS tags -> hop.
+#   * MINIMUM LEVEL (MIN_LEVEL, default 113): people with a level BELOW it are skipped completely (no
+#     pairing needed, never alarm on them). If everyone in a click is below it, the bot does not even wait
+#     for the scouting window. If the menu cannot be read, the level filter cannot be applied (a warning is
+#     shown) and the bot checks normally.
+#   * Many PCs run the same script: every log line carries the PC NAME; the log file name is changeable;
+#     log files must NEVER be committed to git (see LOGGING DESIGN).
+#   * The user wants EVERYTHING changeable to be in CONFIG (and overridable from the command line).
+#   * No JSON config and no chat-line region exist (they were mentioned once by mistake; not wanted).
+#
+# -------------------------------------------------------------------------------------
+#  LOGGING DESIGN (important)
+# -------------------------------------------------------------------------------------
+#   * FILE (logs/<LOG_FILE_NAME>): EVERYTHING, every step, with date, PC name and level. For debugging.
+#       The logs/ folder gets its own .gitignore ("*") automatically, so git ignores all logs.
+#   * TERMINAL (TERMINAL_MODE = "clean"): only what the user must watch, in a pretty format with icons,
+#       colors and boxes: hop result in ONE line (with reason), players found, "checking <name>", the
+#       CHECKED box (one row per person, stacks included), skips, no-name-change, warnings, ALERT.
+#       NOT shown in the terminal: tag ids, world counters, totals, wait messages, hop sub-steps.
+#       TERMINAL_MODE = "full" prints the debug lines too.
+#   * Functions: say() = terminal + file, debug() = file only (terminal too in "full" mode).
+#
+# -------------------------------------------------------------------------------------
+#  HOW THE CODE IS ORGANIZED (top to bottom)
+# -------------------------------------------------------------------------------------
+#   CONFIG ........ every tunable value + --set overrides
+#   LOGGING ....... say / debug / banners / pretty check box
+#   NOTIFICATIONS . push_notify, play_alarm_once, alert_and_wait (alarm repeats until Ctrl+C)
+#   STEP 1 ........ grab() screenshots, live_view
+#   OCR ........... Tesseract: tags, scouting names (last line of a box), right-click menu parsing
+#   STEP 2 ........ find_cyan_name_tags (HSV mask -> boxes -> id = hash of the tag shape)
+#   STEP 3 ........ click point below the tag, double right-click, park mouse
+#   STEP 4 ........ hop_world (SendInput Ctrl+Shift+Right, watch the "please wait" box widths)
+#   STEP 5 ........ scouting window: colored boxes, pixel-diff NAME CHANGE, all changed boxes
+#   PAIRING ....... pair_results (changed boxes <-> menu people), level filter
+#   STEP 6 ........ main_loop (the rules above) and the entry point with test modes
+#
+# -------------------------------------------------------------------------------------
+#  HOW TO INSTALL (Windows only: uses ctypes.windll and winsound). Terminal is Git Bash/PowerShell.
+# -------------------------------------------------------------------------------------
+#   Tesseract program:   winget install --id UB-Mannheim.TesseractOCR -e      (then reopen the terminal)
+#   Python packages:     python -m pip install opencv-python numpy pyautogui pytesseract pillow
+#   Optional mp3 alarm:  python -m pip install pygame      (a .wav alarm needs nothing extra)
+#   Manual installs:     Python https://www.python.org/downloads/ (tick "Add to PATH"),
+#                        RuneLite https://runelite.net, plugin "Scouting by Louten" via RuneLite Plugin Hub.
+#   Already committed old logs?  git rm --cached --ignore-unmatch scout_log.txt   (then commit once)
+#
+# -------------------------------------------------------------------------------------
+#  USAGE
+# -------------------------------------------------------------------------------------
+#   python scout_bot.py                          real loop (5 s countdown first)
+#   python scout_bot.py --set MIN_LEVEL=100 --set LOG_FILE_NAME=pc2_log.txt     override any CONFIG value
 #   python scout_bot.py --show         STEP 1  live view of GAME_REGION (press q to quit)
 #   python scout_bot.py --step2        STEP 2  show detected cyan tags + mask (any key closes)
 #   python scout_bot.py --dry          STEP 3  detect + show click points, NO clicks, NO hops
@@ -28,22 +117,44 @@
 #   python scout_bot.py --hop-once     STEP 4  hop one world and report OK/FAIL
 #   python scout_bot.py --monitor-hop  STEP 4  live width of the "please wait" box
 #   python scout_bot.py --record-hop   STEP 4  record a hop you do by hand (prints box widths)
-#   python scout_bot.py --step5        STEP 5  list the scouting window's boxes + colors
+#   python scout_bot.py --step5        STEP 5  list the scouting window's boxes + colors + names
 #   python scout_bot.py --watch-scout  STEP 5  click players by hand; prints name changes + color
 #   python scout_bot.py --ocr-test     test name reading (tags, scouting boxes, menu at the mouse)
-#   python scout_bot.py --menu-test    V4: right-click a player/stack by hand, parse the menu
+#   python scout_bot.py --menu-test    right-click a player/stack by hand, see how the menu parses
 #   python scout_bot.py --alarm-test   test the alarm sound and push notification
+#
+# -------------------------------------------------------------------------------------
+#  KNOWN LIMITS / IDEAS
+# -------------------------------------------------------------------------------------
+#   * OCR can misread a level (e.g. 122 -> 12) which would wrongly skip someone. Skips are always shown in
+#     the terminal and logged so the user can notice. Tune MENU_TEXT_THRESHOLD / DEBUG_SAVE_OCR_IMAGES.
+#   * Pairing assumes the menu order equals the scouting window order when names cannot be matched.
+#   * Hop detection depends on the black "Please wait" box widths (PLEASE_MIN_W / LOADING_MIN_W).
+#
+# -------------------------------------------------------------------------------------
+#  CHANGELOG
+# -------------------------------------------------------------------------------------
+#   v1-v3  steps 1-6 built one by one (capture, cyan tags, clicking, hopping, scouting window, main loop);
+#          v3 = terminal-only reporting (no CSV / pictures).
+#   v4     (earlier version, details not recorded).
+#   v5     (was labelled "4" inside the file by mistake) menu read from a bigger crop centered on the click,
+#          scouting names read as 2-line boxes (last line), stacked players, new --menu-test.
+#   v6     THIS VERSION: PC name in every log line; logs go to logs/<LOG_FILE_NAME> with auto .gitignore;
+#          clean pretty terminal + full debug in the file; MIN_LEVEL filter; stacks count as 1 player;
+#          --set NAME=VALUE overrides; STRIP is automatic; this context header.
 # =====================================================================================
 
+import ast
 import ctypes
+import difflib
 import hashlib
 import json
 import os
 import re
+import socket
 import sys
 import time
 import traceback
-import difflib
 import urllib.request
 import wave
 from ctypes import wintypes
@@ -56,25 +167,37 @@ import pyautogui
 pyautogui.FAILSAFE = True   # slam the mouse into a screen corner = emergency stop
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-LOG_FILE = os.path.join(BASE_DIR, "scout_log.txt")      # the ONLY file this script writes
-                                                         # (plus ocr_debug_*.png if you switch on DEBUG_SAVE_OCR_IMAGES)
 
 
 # =====================================================================================
-#  CONFIG
+#  CONFIG   (every value here can be changed on the command line:  --set NAME=VALUE)
 # =====================================================================================
+
+VERSION = "6"
+
+# ---- identity + logging --------------------------------------------------------------
+PC_NAME = ""                       # "" = automatic (the Windows computer name). Shown in every log line.
+LOG_DIR = "logs"                   # folder next to this script ("" = same folder as the script)
+LOG_FILE_NAME = "scout_log.txt"    # change per PC / per run if you like
+AUTO_GITIGNORE_LOGS = True         # creates logs/.gitignore containing "*" so git never commits logs
+TERMINAL_MODE = "clean"            # "clean" = pretty summary, "full" = also print every debug line
+USE_EMOJI = True                   # False = plain ASCII icons and boxes (if your terminal shows garbage)
+USE_COLOR = True                   # False = no colors
 
 # ---- screen regions, (x, y, width, height) in SCREEN pixels --------------------------
 GAME_REGION = (38, 90, 515, 335)
 SCOUT_REGION = (29, 596, 465, 373)
-SELF_TAG_REGION = None
+SELF_TAG_REGION = None             # your own cyan tag region to ignore, or None
 
 # ---- player counting rules (STEP 6) --------------------------------------------------
-MAX_PLAYERS = 5
+MAX_PLAYERS = 5                    # a stack counts as ONE player here
 MIN_PLAYERS = 1
 RECHECK_COUNT_EVERY_LOOP = False
 COUNT_SAMPLES = 3
 COUNT_GAP = 0.15
+
+# V6: minimum level. People below it are skipped completely (no pairing, never an alarm).
+MIN_LEVEL = 113
 
 # ---- cyan tag detection (STEP 2) -----------------------------------------------------
 CYAN_LOWER = (85, 120, 150)
@@ -110,7 +233,7 @@ MIN_CHANGED_PIXELS = 30
 # ---- world hopping (STEP 4) ----------------------------------------------------------
 HOP_MODIFIERS = ("ctrl", "shift")
 HOP_KEY = "right"
-STRIP = (GAME_REGION[0], GAME_REGION[1], 260, 36)
+STRIP = None                       # V6: None = automatic (top-left 260x36 of GAME_REGION), or (x, y, w, h)
 FOCUS_CLICK = None
 PLEASE_MIN_W = 55
 LOADING_MIN_W = 105
@@ -127,7 +250,7 @@ MAX_HOPS_WITHOUT_CHECK = 60
 BLACK_SCREEN_MEAN = 3
 
 # ---- notification --------------------------------------------------------------------
-ALARM_FILE = ""
+ALARM_FILE = ""                    # path to .wav (or .mp3 with pygame); "" = beeps
 ALARM_REPEAT_SECONDS = 3
 ALARM_MAX_PLAY_SECONDS = 10
 RENOTIFY_SECONDS = 300
@@ -138,33 +261,151 @@ NTFY_TOPIC = ""
 OCR_ENABLED = True
 TESSERACT_CMD = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
 NAME_MATCH_RATIO = 0.6
-
-# V4: right-click menu reading.
-# The OSRS menu is drawn roughly CENTERED on the mouse and goes DOWN, and it gets taller with every
-# person in a stack (about 75 px per person). Offsets are relative to the click point, screen pixels.
-# (left offset, top offset, width, height)
-MENU_BOX = (-190, -40, 380, 400)
-MENU_SCALE = 3                  # upscale factor before OCR
-MENU_TEXT_THRESHOLD = 225       # menu text is pure bright colors (max channel ~255). Lower it if text is missed,
-                                # raise it if scenery noise appears (see DEBUG_SAVE_OCR_IMAGES)
-MENU_RENDER_WAIT = 0.25         # seconds to let the menu draw before reading it
+MENU_BOX = (-190, -40, 380, 400)   # right-click menu crop: (left, top, width, height) relative to the click
+MENU_SCALE = 3
+MENU_TEXT_THRESHOLD = 225          # lower if menu text is missed, raise if scenery noise appears
+MENU_RENDER_WAIT = 0.25
 MENU_READ_RETRIES = 2
-DEBUG_SAVE_OCR_IMAGES = False   # True = saves ocr_debug_menu.png / ocr_debug_scout.png (what Tesseract sees)
+DEBUG_SAVE_OCR_IMAGES = False      # True = saves ocr_debug_menu.png / ocr_debug_scout.png in the log folder
+
+
+def apply_overrides(args):
+    """V6: handles  --set NAME=VALUE  (any CONFIG value). Returns (remaining_args, applied_list)."""
+    rest, applied, i = [], [], 0
+    while i < len(args):
+        if args[i] == "--set" and i + 1 < len(args):
+            key, _, raw = args[i + 1].partition("=")
+            key = key.strip()
+            if key.isupper() and key in globals() and not key.startswith("_"):
+                try:
+                    val = ast.literal_eval(raw)
+                except Exception:
+                    val = raw
+                globals()[key] = val
+                applied.append(f"{key}={val!r}")
+            else:
+                print(f"[!] --set: unknown setting '{key}' (ignored)")
+            i += 2
+        else:
+            rest.append(args[i])
+            i += 1
+    return rest, applied
 
 
 # =====================================================================================
-#  SMALL HELPERS
+#  LOGGING   (say = terminal + file, debug = file only)
 # =====================================================================================
 
-def log(msg):
-    """Print with a timestamp AND append to scout_log.txt."""
-    line = f"{time.strftime('%Y-%m-%d %H:%M:%S')}  {msg}"
-    print(line, flush=True)
+_ANSI = {"red": "31", "green": "32", "yellow": "33", "blue": "34", "magenta": "35", "cyan": "36",
+         "white": "97", "grey": "90", "bold": "1"}
+_ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
+_EMOJI = dict(hop="🌍", players="👥", click="🔍", white="⚪", red="🔴", green="🟢", skip="⏩", none="➖",
+              warn="⚠ ", alert="🚨", ok="✔", bad="✘", ocr="🔤", start="🚀", stop="🛑", log="📝")
+_PLAIN = dict(hop="[HOP]", players="[PLAYERS]", click="[CHECK]", white="(W)", red="(R)", green="(G)",
+              skip="[skip]", none="[--]", warn="[!]", alert="[ALERT]", ok="OK", bad="X", ocr="[OCR]",
+              start=">>", stop="[STOP]", log="[LOG]")
+_log_ready = False
+
+
+def ic(name):
+    return (_EMOJI if USE_EMOJI else _PLAIN)[name]
+
+
+def paint(text, *styles):
+    if not USE_COLOR:
+        return text
+    codes = ";".join(_ANSI[s] for s in styles)
+    return f"\033[{codes}m{text}\033[0m"
+
+
+def pc_name():
+    return PC_NAME or socket.gethostname()
+
+
+def log_path():
+    return os.path.join(BASE_DIR, LOG_DIR, LOG_FILE_NAME) if LOG_DIR else os.path.join(BASE_DIR, LOG_FILE_NAME)
+
+
+def _prepare_log_dir():
+    global _log_ready
+    folder = os.path.dirname(log_path())
+    os.makedirs(folder, exist_ok=True)
+    gi = os.path.join(folder, ".gitignore")
+    if AUTO_GITIGNORE_LOGS and LOG_DIR and not os.path.exists(gi):
+        with open(gi, "w", encoding="utf-8") as f:
+            f.write("*\n")                      # ignores everything in this folder (logs + debug pictures)
+    _log_ready = True
+
+
+def _file_write(level, text):
     try:
-        with open(LOG_FILE, "a", encoding="utf-8") as f:
-            f.write(line + "\n")
+        if not _log_ready:
+            _prepare_log_dir()
+        stamp = time.strftime("%Y-%m-%d %H:%M:%S")
+        with open(log_path(), "a", encoding="utf-8") as f:
+            for line in _ANSI_RE.sub("", str(text)).split("\n"):
+                if line.strip():
+                    f.write(f"{stamp} [{pc_name()}] {level:5s} {line}\n")
     except OSError:
         pass
+
+
+def _term(text, stamp=True):
+    lines = str(text).split("\n")
+    pad = " " * 10
+    first = (paint(time.strftime("%H:%M:%S"), "grey") + "  ") if stamp else pad
+    print(first + lines[0], flush=True)
+    for line in lines[1:]:
+        print(pad + line, flush=True)
+
+
+def say(text, level="INFO"):
+    """Terminal AND file."""
+    _term(text)
+    _file_write(level, text)
+
+
+def debug(text):
+    """File always; terminal only when TERMINAL_MODE == 'full'."""
+    _file_write("DEBUG", text)
+    if TERMINAL_MODE == "full":
+        _term(paint(str(text), "grey"))
+
+
+def blank():
+    print("", flush=True)
+
+
+def setup_terminal():
+    """V6: emoji / box characters need UTF-8; ANSI colors need VT mode on old Windows consoles."""
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+    try:
+        os.system("")
+    except Exception:
+        pass
+
+
+def print_banner(overrides):
+    w = 58
+    title = f"SCOUT BOT  v{VERSION}   ·   PC: {pc_name()}"
+    if USE_EMOJI:
+        top, mid, bot = "╔" + "═" * w + "╗", "║" + title.center(w) + "║", "╚" + "═" * w + "╝"
+    else:
+        top, mid, bot = "+" + "-" * w + "+", "|" + title.center(w) + "|", "+" + "-" * w + "+"
+    blank()
+    print(paint(top, "cyan"), flush=True)
+    print(paint(mid, "cyan", "bold"), flush=True)
+    print(paint(bot, "cyan"), flush=True)
+    say(f"{ic('start')} rules: hop if players < {MIN_PLAYERS} or > {MAX_PLAYERS} (a stack = 1 player)  ·  "
+        f"skip level < {MIN_LEVEL}")
+    say(f"{ic('log')} log file: {log_path()}   (terminal mode: {TERMINAL_MODE})")
+    if overrides:
+        say(f"{ic('warn')} command-line overrides: {', '.join(overrides)}")
+    say("   stop with Ctrl+C, or slam the mouse into a screen corner")
+    blank()
 
 
 # =====================================================================================
@@ -174,18 +415,18 @@ def log(msg):
 def push_notify(message):
     try:
         if DISCORD_WEBHOOK_URL:
-            data = json.dumps({"content": message}).encode("utf-8")
+            data = json.dumps({"content": f"[{pc_name()}] {message}"}).encode("utf-8")
             req = urllib.request.Request(
                 DISCORD_WEBHOOK_URL, data=data,
                 headers={"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"})
             urllib.request.urlopen(req, timeout=8).read()
         if NTFY_TOPIC:
             req = urllib.request.Request(
-                "https://ntfy.sh/" + NTFY_TOPIC, data=message.encode("utf-8"),
+                "https://ntfy.sh/" + NTFY_TOPIC, data=f"[{pc_name()}] {message}".encode("utf-8"),
                 headers={"Title": "Scout bot"})
             urllib.request.urlopen(req, timeout=8).read()
     except Exception as e:
-        log(f"[NOTIFY] push failed: {e}")
+        say(f"{ic('warn')} push notification failed: {e}", "WARN")
 
 
 def play_alarm_once():
@@ -211,7 +452,7 @@ def play_alarm_once():
             pygame.mixer.music.stop()
             return
         except Exception as e:
-            log(f"[ALARM] could not play {ALARM_FILE}: {e}  (using beeps instead)")
+            debug(f"[ALARM] could not play {ALARM_FILE}: {e}  (using beeps instead)")
     try:
         import winsound
         for _ in range(4):
@@ -222,9 +463,13 @@ def play_alarm_once():
 
 
 def alert_and_wait(reason):
-    log(f"[ALERT] {reason}")
+    bar = paint(("█" if USE_EMOJI else "#") * 60, "red", "bold")
+    blank()
+    head = paint(ic("alert") + "  ALERT", "red", "bold") + "  " + paint(reason, "red", "bold")
+    say(bar + "\n" + head + "\n   bot is PAUSED (no clicks, no hops). The alarm repeats until you press Ctrl+C.\n" + bar,
+        "ALERT")
+    blank()
     push_notify(f"[scout bot] {reason}")
-    log("[ALERT] bot is PAUSED (no clicks, no hops). The alarm repeats until you press Ctrl+C.")
     last_push = time.time()
     while True:
         play_alarm_once()
@@ -256,6 +501,11 @@ def ensure_screen_alive():
         alert_and_wait("GAME_REGION is black (remote session disconnected? game closed? wrong region?)")
 
 
+def strip_region():
+    """V6: where the black 'Please wait' box appears (automatic unless STRIP is set)."""
+    return STRIP or (GAME_REGION[0], GAME_REGION[1], 260, 36)
+
+
 # =====================================================================================
 #  NAME READING (OCR)
 # =====================================================================================
@@ -264,27 +514,29 @@ _ocr_warned = False
 
 
 def ocr_status():
-    """Tells you at startup whether name reading works. Returns True/False."""
+    """Shows whether name reading works. Returns True/False."""
     if not OCR_ENABLED:
-        log("[OCR] switched OFF in the config. Names/levels will show '?'.")
+        say(f"{ic('ocr')} OCR is switched OFF in the config. Names/levels will show '?' and the level filter is off.",
+            "WARN")
         return False
     try:
         import pytesseract
         if TESSERACT_CMD:
             pytesseract.pytesseract.tesseract_cmd = TESSERACT_CMD
-        log(f"[OCR] READY (Tesseract {pytesseract.get_tesseract_version()}). Names and levels can be read.")
+        say(f"{ic('ocr')} OCR {paint(ic('ok') + ' ready', 'green')} (Tesseract {pytesseract.get_tesseract_version()})")
         return True
     except Exception as e:
-        log(f"[OCR] NOT WORKING -> names and levels will show '?'   ({type(e).__name__}: {e})")
-        log("[OCR] FIX: install Tesseract (winget install --id UB-Mannheim.TesseractOCR -e), "
-            "run 'python -m pip install pytesseract', and check TESSERACT_CMD in the config.")
+        say(f"{ic('ocr')} OCR {paint(ic('bad') + ' NOT WORKING', 'red', 'bold')} -> names/levels show '?' and the level "
+            f"filter is OFF   ({type(e).__name__}: {e})", "WARN")
+        say("   FIX: winget install --id UB-Mannheim.TesseractOCR -e   +   python -m pip install pytesseract   "
+            "(check TESSERACT_CMD)", "WARN")
         return False
 
 
 def _ocr_raw(img, use_cyan_mask=False, psm=7, scale=4, bright_thresh=None, debug_name=None):
-    """V4: core OCR. Returns the text WITH line breaks ('' if OCR is off/missing/unreadable).
-    bright_thresh: keep only pixels whose brightest color channel >= this value (used for the menu,
-    whose text is always a pure bright color on a dark box)."""
+    """Core OCR. Returns the text WITH line breaks ('' if OCR is off/missing/unreadable).
+    bright_thresh: keep only pixels whose brightest color channel >= this value (menu text is pure bright
+    colors on a dark box)."""
     global _ocr_warned
     if not OCR_ENABLED:
         return ""
@@ -301,20 +553,22 @@ def _ocr_raw(img, use_cyan_mask=False, psm=7, scale=4, bright_thresh=None, debug
         gray = cv2.resize(gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
         if bright_thresh is not None:
             _, th = cv2.threshold(gray, 128, 255, cv2.THRESH_BINARY)
-            th = 255 - th                                      # text is white on black here -> black on white
+            th = 255 - th                                      # text white on black -> black on white
         else:
             _, th = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
             if th.mean() < 127:                                # tesseract likes dark text on white
                 th = 255 - th
         th = cv2.copyMakeBorder(th, 10, 10, 10, 10, cv2.BORDER_CONSTANT, value=255)
         if DEBUG_SAVE_OCR_IMAGES and debug_name:
-            cv2.imwrite(os.path.join(BASE_DIR, f"ocr_debug_{debug_name}.png"), th)
+            if not _log_ready:
+                _prepare_log_dir()
+            cv2.imwrite(os.path.join(os.path.dirname(log_path()), f"ocr_debug_{debug_name}.png"), th)
         return pytesseract.image_to_string(
             th, config=f"--psm {psm} -c tessedit_char_whitelist="
                        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-()\\ ")
     except Exception as e:
         if not _ocr_warned:
-            log(f"[OCR] read failed ({type(e).__name__}: {e}). Names will show '?'.")
+            say(f"{ic('warn')} OCR read failed ({type(e).__name__}: {e}). Names will show '?'.", "WARN")
             _ocr_warned = True
         return ""
 
@@ -335,11 +589,8 @@ def compare_names(a, b):
     return "MATCH" if difflib.SequenceMatcher(None, a, b).ratio() >= NAME_MATCH_RATIO else "DIFFERENT"
 
 
-# ---- V4: scouting window name -------------------------------------------------------
-
 def read_scout_name(img, box):
-    """V4: each scouting box has TWO lines: a label ('SHADOW TBOW', 'No good items', 'IN LEECHLIST!')
-    and under it the player name. So we read the box as several lines and keep the LAST one."""
+    """Each scouting box has TWO lines (label + name). Read it as lines and keep the LAST one."""
     x, y, w, h = box
     inner = img[y + 3:y + h - 3, x + 3:x + w - 6]
     if inner.size == 0:
@@ -350,15 +601,12 @@ def read_scout_name(img, box):
     return lines[-1] if lines else ""
 
 
-# ---- V4: right-click menu -----------------------------------------------------------
-
 _MENU_RE = re.compile(
     r"(?:Walk\s*here|Follow|Trade\s*with|Lookup|Investigate|Report)\s*(.+?)\s*\(\s*level\W{0,3}(\d{1,3})", re.I)
 
 
 def parse_menu_text(raw):
-    """V4: turns the OCR text of the menu into [{'name':..., 'level':...}, ...] in menu order (top to bottom).
-    Every person has 5-6 lines in the menu; we keep each person once."""
+    """Menu OCR text -> [{'name', 'level'}, ...] in menu order, each person once."""
     players = []
     for line in raw.splitlines():
         m = _MENU_RE.search(line)
@@ -381,7 +629,7 @@ def parse_menu_text(raw):
 
 
 def read_menu(px, py, retries=None):
-    """V4: reads the open right-click menu around the click point.
+    """Reads the open right-click menu around the click point.
     Returns (players, raw_one_line). players = [{'name', 'level'}, ...] top to bottom."""
     retries = MENU_READ_RETRIES if retries is None else retries
     sw, sh = pyautogui.size()
@@ -408,34 +656,32 @@ def describe_menu(players, raw):
 
 
 def ocr_test():
-    """Shows what OCR reads from the tags, the scouting boxes, and (if open) the right-click menu."""
     ocr_status()
     tags = find_cyan_name_tags(grab(GAME_REGION))
-    log(f"[OCR-TEST] {len(tags)} game tag(s):")
+    say(f"[OCR-TEST] {len(tags)} game tag(s):")
     for t in tags:
-        log(f"   id {t['id']}  OCR reads: '{ocr_text(t['img'], True) or '?'}'")
+        say(f"   id {t['id']}  OCR reads: '{ocr_text(t['img'], True) or '?'}'")
     scout = grab(SCOUT_REGION)
     entries = find_entries(scout)
-    log(f"[OCR-TEST] {len(entries)} scouting box(es):")
+    say(f"[OCR-TEST] {len(entries)} scouting box(es):")
     for (x, y, w, h, color) in entries:
-        log(f"   {color:5s} box name reads: '{read_scout_name(scout, (x, y, w, h)) or '?'}'")
+        say(f"   {color:5s} box name reads: '{read_scout_name(scout, (x, y, w, h)) or '?'}'")
     px, py = pyautogui.position()
     players, raw = read_menu(px, py, retries=0)
-    log(f"[OCR-TEST] menu around the mouse ({px},{py}): {describe_menu(players, raw)}")
-    log("[OCR-TEST] For the menu use:  python scout_bot.py --menu-test")
+    say(f"[OCR-TEST] menu around the mouse ({px},{py}): {describe_menu(players, raw)}")
+    say("[OCR-TEST] For the menu use:  python scout_bot.py --menu-test")
 
 
 def menu_test():
-    """V4: right-click a player (or a stack) by hand within 8 s, keep the mouse still, and see how the menu parses."""
     ocr_status()
-    log("[MENU-TEST] In 8 s I read the menu around the mouse. Right-click a player/stack in the game NOW "
+    say("[MENU-TEST] In 8 s I read the menu around the mouse. Right-click a player/stack in the game NOW "
         "and do not move the mouse.")
     time.sleep(8)
     px, py = pyautogui.position()
     players, raw = read_menu(px, py)
-    log(f"[MENU-TEST] mouse at ({px},{py}): {describe_menu(players, raw)}")
+    say(f"[MENU-TEST] mouse at ({px},{py}): {describe_menu(players, raw)}")
     if DEBUG_SAVE_OCR_IMAGES:
-        log("[MENU-TEST] saved what Tesseract saw to ocr_debug_menu.png")
+        say(f"[MENU-TEST] saved what Tesseract saw to {os.path.dirname(log_path())}")
 
 
 # =====================================================================================
@@ -486,7 +732,7 @@ def preview_tags():
         cv2.putText(dbg, t["id"][:4], (x, y - 3), cv2.FONT_HERSHEY_SIMPLEX, 0.4, (0, 255, 255), 1)
     cv2.imshow("Detected Cyan Tags", dbg)          # a window only, nothing is saved
     cv2.imshow("Raw cyan mask", cyan_mask(frame))
-    log(f"[STEP2] found {len(tags)} tag(s): {[t['id'] for t in tags]}")
+    say(f"[STEP2] found {len(tags)} tag(s): {[t['id'] for t in tags]}")
     cv2.waitKey(0)
     cv2.destroyAllWindows()
 
@@ -535,37 +781,37 @@ def park_mouse(px, py):
 
 def dry_run():
     tags, count = detect_players()
-    log(f"[DRY] {count} tag(s), ids: {[t['id'] for t in tags]}")
+    say(f"[DRY] {count} tag(s), ids: {[t['id'] for t in tags]}")
     if count < MIN_PLAYERS:
-        log("[DRY] rule: nobody here -> would HOP")
+        say("[DRY] rule: nobody here -> would HOP")
     elif count > MAX_PLAYERS:
-        log(f"[DRY] rule: more than {MAX_PLAYERS} -> would HOP")
+        say(f"[DRY] rule: more than {MAX_PLAYERS} -> would HOP")
     else:
-        log("[DRY] rule: OK -> would check players one by one")
+        say("[DRY] rule: OK -> would check players one by one")
     for t in tags:
         px, py = click_point(t, 0)
-        log(f"[DRY] tag {t['id']} name OCR '{ocr_text(t['img'], True) or '?'}' box={t['box']} "
+        say(f"[DRY] tag {t['id']} name OCR '{ocr_text(t['img'], True) or '?'}' box={t['box']} "
             f"-> would click ({px}, {py})")
-    log(f"[DRY] Scouting window boxes right now: {[e[4] for e in find_entries(grab(SCOUT_REGION))]}")
+    say(f"[DRY] Scouting window boxes right now: {[e[4] for e in find_entries(grab(SCOUT_REGION))]}")
     if tags and MIN_PLAYERS <= count <= MAX_PLAYERS:
         px, py = click_point(tags[0], 0)
         pyautogui.moveTo(px, py, duration=0.3)
-        log(f"[DRY] mouse moved to ({px}, {py}); no click sent")
+        say(f"[DRY] mouse moved to ({px}, {py}); no click sent")
 
 
 def click_test():
     tags, _ = detect_players()
     if not tags:
-        log("[CLICKTEST] no tags visible")
+        say("[CLICKTEST] no tags visible")
         return
     px, py = click_point(tags[0], 0)
-    log(f"[CLICKTEST] double right-click at ({px}, {py}) in 3 s ...")
+    say(f"[CLICKTEST] double right-click at ({px}, {py}) in 3 s ...")
     time.sleep(3)
     double_right_click(px, py)
     time.sleep(MENU_RENDER_WAIT)
     players, raw = read_menu(px, py)
-    log(f"[CLICKTEST] menu: {describe_menu(players, raw)}")
-    log("[CLICKTEST] done. Is a right-click menu open? Did the scouting window react?")
+    say(f"[CLICKTEST] menu: {describe_menu(players, raw)}")
+    say("[CLICKTEST] done. Is a right-click menu open? Did the scouting window react?")
     time.sleep(4)
     park_mouse(px, py)
 
@@ -660,15 +906,17 @@ def classify_box(w):
 
 
 def hop_world():
+    """Hops one world. All sub-steps go to the FILE log only. Returns True/False."""
+    strip = strip_region()
     if FOCUS_CLICK:
         pyautogui.click(*FOCUS_CLICK)
         time.sleep(0.3)
 
     t = time.time()
-    while classify_box(tooltip_box_width(grab(STRIP))) and time.time() - t < 10:
+    while classify_box(tooltip_box_width(grab(strip))) and time.time() - t < 10:
         time.sleep(POLL)
 
-    log("[HOP] sending hotkey (Ctrl+Shift+Right)...")
+    debug("[HOP] sending hotkey (Ctrl+Shift+Right)...")
     send_hop_hotkey()
     t0 = time.time()
     state = "WAIT_START"
@@ -677,60 +925,60 @@ def hop_world():
 
     while True:
         elapsed = time.time() - t0
-        w = tooltip_box_width(grab(STRIP))
+        w = tooltip_box_width(grab(strip))
         kind = classify_box(w)
         max_w = max(max_w, w)
 
         if elapsed > TOTAL_TIMEOUT:
-            log(f"[HOP] FAIL: timed out in state {state} (widest box seen: {max_w}px)")
+            debug(f"[HOP] FAIL: timed out in state {state} (widest box seen: {max_w}px)")
             return False
 
         if state == "WAIT_START":
             if kind == "loading":
                 state = "LOADING"
-                log("[HOP] saw 'Loading - please wait.' box")
+                debug("[HOP] saw 'Loading - please wait.' box")
             elif kind == "please":
                 state = "WAIT_LOADING"
-                log("[HOP] saw 'Please wait...' box, waiting for 'Loading' box")
+                debug("[HOP] saw 'Please wait...' box, waiting for 'Loading' box")
             elif elapsed > START_TIMEOUT:
-                log(f"[HOP] FAIL: hop never started (widest box seen: {max_w}px)")
+                debug(f"[HOP] FAIL: hop never started (widest box seen: {max_w}px)")
                 return False
         elif state == "WAIT_LOADING":
             if kind == "loading":
                 state = "LOADING"
-                log("[HOP] saw 'Loading - please wait.' box")
+                debug("[HOP] saw 'Loading - please wait.' box")
         elif state == "LOADING":
             absent = 0 if kind == "loading" else absent + 1
             if absent >= ABSENT_POLLS:
-                log("[HOP] 'Loading' box is gone, letting players render...")
+                debug("[HOP] 'Loading' box is gone, letting players render...")
                 time.sleep(SETTLE)
-                log(f"[HOP] OK in {time.time() - t0:.1f}s")
+                debug(f"[HOP] OK in {time.time() - t0:.1f}s")
                 return True
         time.sleep(POLL)
 
 
 def monitor_hop():
-    log(f"[MONITOR] watching {STRIP}. Hop by hand. Ctrl+C to stop.")
+    say(f"[MONITOR] watching {strip_region()}. Hop by hand. Ctrl+C to stop.")
     last = -99
     while True:
-        w = tooltip_box_width(grab(STRIP))
+        w = tooltip_box_width(grab(strip_region()))
         if abs(w - last) > 3:
-            log(f"box width={w:3d} -> {classify_box(w) or 'none'}")
+            say(f"box width={w:3d} -> {classify_box(w) or 'none'}")
             last = w
         time.sleep(POLL)
 
 
 def record_hop(seconds=20):
-    log(f"[RECORD] {seconds}s. Hop by hand within the next 20 s.")
+    say(f"[RECORD] {seconds}s. Hop by hand within the next 20 s.")
     time.sleep(2)
     t0, last_w = time.time(), -99
     while time.time() - t0 < seconds:
-        w = tooltip_box_width(grab(STRIP))
+        w = tooltip_box_width(grab(strip_region()))
         if abs(w - last_w) > 3:
-            log(f"{time.time() - t0:5.1f}s box width={w}")
+            say(f"{time.time() - t0:5.1f}s box width={w}")
             last_w = w
         time.sleep(POLL)
-    log("[RECORD] done")
+    say("[RECORD] done")
 
 
 # =====================================================================================
@@ -788,7 +1036,7 @@ def _overlap_ratio(a, b):
 
 
 def read_changed_entries(before, after):
-    """V4: returns ALL scouting boxes that changed, top to bottom: [(changed_pixels, color, (x,y,w,h)), ...].
+    """ALL scouting boxes that changed, top to bottom: [(changed_pixels, color, (x,y,w,h)), ...].
     One box = one person. A stack of 3 people changes 3 boxes at once."""
     changed = changed_mask_between(before, after)
     cands = []
@@ -808,33 +1056,32 @@ def describe_scout():
     img = grab(SCOUT_REGION)
     entries = find_entries(img)
     for (x, y, w, h, name) in entries:
-        log(f"{name:5s} box x={x} y={y} w={w} h={h}  name: '{read_scout_name(img, (x, y, w, h)) or '?'}'")
-    log(f"[STEP5] capture size {img.shape[1]}x{img.shape[0]}; boxes top to bottom: {[e[4] for e in entries]}")
+        say(f"{name:5s} box x={x} y={y} w={w} h={h}  name: '{read_scout_name(img, (x, y, w, h)) or '?'}'")
+    say(f"[STEP5] capture size {img.shape[1]}x{img.shape[0]}; boxes top to bottom: {[e[4] for e in entries]}")
 
 
 def watch_scout():
-    log("[WATCH] watching the scouting window. Check players by hand. Ctrl+C to stop.")
+    say("[WATCH] watching the scouting window. Check players by hand. Ctrl+C to stop.")
     before = grab(SCOUT_REGION)
     while True:
         after, changed = wait_for_name_change(before)
         if changed:
             items = read_changed_entries(before, after)
-            log("[WATCH] name change -> " + ", ".join(
+            say("[WATCH] name change -> " + ", ".join(
                 f"{c.upper()}: '{read_scout_name(after, b) or '?'}'" for (_, c, b) in items))
             before = after
 
 
 # =====================================================================================
-#  V4: MATCHING scouting boxes <-> menu entries, and the CHECK REPORT
+#  PAIRING scouting boxes <-> menu people, level filter, pretty check box
 # =====================================================================================
 
 def pair_results(menu_players, scout_items):
-    """V4: for every changed scouting box find the person in the right-click menu.
-    1) best name similarity (>= NAME_MATCH_RATIO), 2) leftovers paired by ORDER if the counts are equal.
-    Returns a list of dicts, one per scouting box (top to bottom)."""
-    assign = {}                                           # scout index -> (menu index, how)
-    used = set()
-    pairs = []
+    """For every changed scouting box find the person in the right-click menu.
+    1) best name similarity (>= NAME_MATCH_RATIO)  2) leftovers by ORDER if the counts are equal
+    3) V6: leftovers by ORDER against only the people at/above MIN_LEVEL (the plugin may not list low levels).
+    Returns one dict per scouting box (top to bottom)."""
+    assign, used, pairs = {}, set(), []
     for si, s in enumerate(scout_items):
         for mi, m in enumerate(menu_players):
             a, b = norm_name(s["name"]), norm_name(m["name"])
@@ -854,17 +1101,25 @@ def pair_results(menu_players, scout_items):
         for si, mi in zip(left_s, left_m):
             assign[si] = (mi, "BY ORDER")
             used.add(mi)
+    elif left_s:
+        elig = [i for i in left_m if menu_players[i]["level"] >= MIN_LEVEL]
+        if len(left_s) == len(elig):
+            for si, mi in zip(left_s, elig):
+                assign[si] = (mi, "BY ORDER")
+                used.add(mi)
 
     results = []
     for si, s in enumerate(scout_items):
         mi, how = assign.get(si, (None, "NO MENU ENTRY"))
+        level = menu_players[mi]["level"] if mi is not None else None
         results.append({
             "color": s["color"],
             "scout_name": s["name"],
             "menu_index": mi,
             "menu_name": menu_players[mi]["name"] if mi is not None else "",
-            "level": menu_players[mi]["level"] if mi is not None else None,
+            "level": level,
             "how": how,
+            "skipped": level is not None and level < MIN_LEVEL,
         })
     return results
 
@@ -873,30 +1128,49 @@ def result_name(r, fallback=""):
     return r["menu_name"] or r["scout_name"] or fallback or "?"
 
 
-def record_check(st, tag, tag_name, menu_players, results):
-    """V4: prints ALL info as a block (one line per person for stacks)."""
-    st.total_checked += len(results)
-    for r in results:
-        st.color_counts[r["color"]] = st.color_counts.get(r["color"], 0) + 1
+def _lvl(level):
+    return f"{level:>3}" if level is not None else "  ?"
 
-    log("+--------------------------- PLAYER(S) CHECKED ---------------------------")
-    log(f"| world #{st.worlds_visited}   tag id: {tag['id']}   name read from head tag: {tag_name or '?'}")
-    log(f"| people in the right-click menu: {len(menu_players)}   |   scouting boxes changed: {len(results)}")
-    for i, r in enumerate(results, 1):
-        lvl = r["level"] if r["level"] is not None else "?"
-        log(f"| {i}) {r['color'].upper():5s} | menu: {r['menu_name'] or '?'} (lvl {lvl}) "
-            f"| scouting: {r['scout_name'] or '?'} | pairing: {r['how']}")
+
+def render_check_box(tag_name, menu_players, results):
+    """V6: the pretty CHECKED box (one row per person, skipped low levels included)."""
+    h, v, tl, bl = ("─", "│", "┌─", "└─") if USE_EMOJI else ("-", "|", "+-", "+-")
+    n = max(len(menu_players), len(results))
+    title = "CHECKED" + (f"  ·  stack of {n}" if n > 1 else "")
+    lines = [paint(f"{tl} ", "grey") + paint(title, "bold") + " " + paint(h * max(4, 46 - len(title)), "grey")]
+    used = {r["menu_index"] for r in results if r["menu_index"] is not None}
+    for r in results:
+        name = result_name(r, tag_name)[:18]
+        if r["skipped"]:
+            row = paint(f"{ic('skip')} skip   {name:<18} lvl {_lvl(r['level'])}   (below {MIN_LEVEL})", "grey")
+        else:
+            col = r["color"]
+            label = paint(f"{col.upper():<5}", {"green": "green", "red": "red", "white": "white"}[col], "bold")
+            note = "" if (r["how"] == "MATCH" or not menu_players) else paint(f"   ~ paired {r['how'].lower()}", "yellow")
+            row = f"{ic(col)} {label}  {name:<18} lvl {_lvl(r['level'])}{note}"
+        lines.append(paint(v, "grey") + " " + row)
+    for i, p in enumerate(menu_players):                 # low-level people with no scouting box
+        if i not in used and p["level"] < MIN_LEVEL:
+            lines.append(paint(v, "grey") + " " + paint(
+                f"{ic('skip')} skip   {p['name'][:18]:<18} lvl {_lvl(p['level'])}   (below {MIN_LEVEL})", "grey"))
+    lines.append(paint(f"{bl} ", "grey") + paint(f"{ic('ok')} added to checked list", "green"))
+    return "\n".join(lines)
+
+
+def log_check_details(st, tag, tag_name, menu_players, menu_raw, results, changed_items):
+    """Everything about a check, for the FILE log only (debugging)."""
+    debug(f"[CHECK] world #{st.worlds_visited} tag {tag['id']} head-tag OCR '{tag_name or '?'}' "
+          f"| menu people: {len(menu_players)} | scouting boxes changed: {len(results)}")
+    debug(f"[CHECK] raw menu OCR: '{menu_raw}'")
+    for i, (r, (n, _, b)) in enumerate(zip(results, changed_items), 1):
+        debug(f"[CHECK]  {i}) color={r['color']} changed_px={n} box={b} scout_name='{r['scout_name'] or '?'}' "
+              f"menu_name='{r['menu_name'] or '?'}' level={r['level']} pairing={r['how']} "
+              f"name_compare={compare_names(r['menu_name'], r['scout_name'])} skipped={r['skipped']}")
     used = {r["menu_index"] for r in results if r["menu_index"] is not None}
     missing = [p["name"] for i, p in enumerate(menu_players) if i not in used]
     if missing:
-        log(f"| in the menu but NO scouting change: {missing}")
-    log(f"| totals so far: {st.color_counts}   (people checked: {st.total_checked})")
-    log("+--------------------------------------------------------------------------")
-    if menu_players and len(menu_players) != len(results):
-        log(f"[WARN] menu shows {len(menu_players)} people but {len(results)} scouting box(es) changed "
-            "(already-scouted names don't change the window; or OCR missed someone)")
-    if not menu_players:
-        log("[WARN] could not read the right-click menu (levels unknown). Try --menu-test and DEBUG_SAVE_OCR_IMAGES.")
+        debug(f"[CHECK] in menu but no scouting change: {missing}")
+    debug(f"[CHECK] session totals: people_checked={st.total_checked} colors={st.color_counts}")
 
 
 # =====================================================================================
@@ -913,20 +1187,25 @@ def pick_target(tags, st):
 
 
 def do_hop(reason, st):
-    log(f"[HOP] >>> going to the next world. Reason: {reason}")
+    """ONE terminal line per hop; the sub-steps are in the file log."""
+    t0 = time.time()
+    debug(f"[HOP] >>> going to the next world. Reason: {reason}")
     if hop_world():
+        dt = time.time() - t0
         st.failed_hops = 0
         st.attempts.clear()
         st.world_assessed = False
         st.hops_without_check += 1
         st.worlds_visited += 1
-        log(f"[HOP] arrived in world #{st.worlds_visited} of this run. Total checked so far: {st.total_checked}")
+        say(f"{ic('hop')} {paint('HOP', 'blue', 'bold')}  {reason}   {paint(ic('ok') + f' {dt:.1f}s', 'green')}")
+        debug(f"[HOP] arrived in world #{st.worlds_visited} of this run. People checked so far: {st.total_checked}")
         if st.hops_without_check >= MAX_HOPS_WITHOUT_CHECK:
             alert_and_wait(f"{st.hops_without_check} hops in a row without checking anyone "
                            "(tags not detected? crowded/empty worlds?)")
     else:
         st.failed_hops += 1
-        log(f"[WARN] hop failed ({st.failed_hops}/{MAX_FAILED_HOPS})")
+        say(f"{ic('warn')} {paint('HOP FAILED', 'yellow', 'bold')} ({st.failed_hops}/{MAX_FAILED_HOPS})  {reason}",
+            "WARN")
         if st.failed_hops >= MAX_FAILED_HOPS:
             alert_and_wait(f"{st.failed_hops} failed hops in a row (disconnected? in combat? hotkey?)")
 
@@ -941,49 +1220,44 @@ def startup_checks():
 
 def main_loop():
     st = SimpleNamespace(
-        checked=set(),
-        attempts={},
-        failed_hops=0,
-        hops_without_check=0,
-        no_change_streak=0,
-        world_assessed=False,
-        worlds_visited=1,
-        total_checked=0,
-        color_counts={},
+        checked=set(), attempts={}, failed_hops=0, hops_without_check=0, no_change_streak=0,
+        world_assessed=False, worlds_visited=1, total_checked=0, color_counts={},
     )
-    log("[START] running. Ctrl+C or slam the mouse into a screen corner to stop.")
-    log(f"[START] rules: hop if players < {MIN_PLAYERS} or > {MAX_PLAYERS}")
+    blank()
 
     while True:
         ensure_screen_alive()
         tags, count = detect_players()
-        log(f"[LOOP] {count} player tag(s) on screen | checked list size: {len(st.checked)}")
+        debug(f"[LOOP] {count} player tag(s) on screen | checked list size: {len(st.checked)}")
         for t in tags:
             state = ("ALREADY CHECKED" if t["id"] in st.checked
                      else f"attempts {st.attempts.get(t['id'], 0)}/{MAX_ATTEMPTS_PER_PLAYER}")
-            log(f"[SEE]  tag {t['id']} at x={t['box'][0]} y={t['box'][1]}  -> {state}")
+            debug(f"[SEE]  tag {t['id']} at x={t['box'][0]} y={t['box'][1]}  -> {state}")
 
         if not st.world_assessed or RECHECK_COUNT_EVERY_LOOP:
             if count < MIN_PLAYERS:
-                do_hop("nobody in this world", st)
+                do_hop("nobody here (0 players)", st)
                 continue
             if count > MAX_PLAYERS:
                 do_hop(f"too many players ({count} > {MAX_PLAYERS})", st)
                 continue
             st.world_assessed = True
-            log(f"[WORLD] {count} player(s) = within the limit, I will check them one by one")
+            blank()
+            say(f"{ic('players')} {paint(str(count), 'bold')} player{'s' if count != 1 else ''} in view "
+                f"(limit {MAX_PLAYERS})  {paint('→ checking them one by one', 'grey')}")
+            debug(f"[WORLD] {count} player(s) = within the limit")
 
         if count == 0:
             do_hop("no players visible any more", st)
             continue
         if not tags:
-            log("[LOOP] flicker (count says players, last frame shows none) - looking again")
+            debug("[LOOP] flicker (count says players, last frame shows none) - looking again")
             time.sleep(0.2)
             continue
 
         target = pick_target(tags, st)
         if target is None:
-            do_hop("everyone visible is checked or out of attempts", st)
+            do_hop("everyone here is checked", st)
             continue
 
         tid = target["id"]
@@ -991,32 +1265,49 @@ def main_loop():
         st.attempts[tid] = attempt + 1
         px, py = click_point(target, attempt)
         if not point_in_game(px, py):
-            log(f"[SKIP] player {tid}: click point ({px}, {py}) is outside the game view")
+            debug(f"[SKIP] player {tid}: click point ({px}, {py}) is outside the game view")
             continue
 
         st.hops_without_check = 0
         tag_name = ocr_text(target["img"], use_cyan_mask=True)
-        log(f"[CLICK] checking '{tag_name or '?'}' (tag {tid}) "
-            f"attempt {attempt + 1}/{MAX_ATTEMPTS_PER_PLAYER}, double right-click at ({px}, {py})")
+        say(f"{ic('click')} checking {paint(tag_name or '?', 'cyan', 'bold')}"
+            + (paint(f"   (2nd try)", "yellow") if attempt > 0 else ""))
+        debug(f"[CLICK] tag {tid} attempt {attempt + 1}/{MAX_ATTEMPTS_PER_PLAYER}, double right-click at ({px}, {py})")
         before = grab(SCOUT_REGION)
         double_right_click(px, py)
 
-        # V4: read the menu right away (everybody standing on this tile is listed in it)
         time.sleep(MENU_RENDER_WAIT)
         menu_players, menu_raw = read_menu(px, py)
-        log(f"[MENU] {describe_menu(menu_players, menu_raw)}")
+        debug(f"[MENU] {describe_menu(menu_players, menu_raw)}")
 
-        log(f"[WAIT] watching the scouting window for up to {SCOUT_WAIT}s ...")
+        # ---- V6: level filter -------------------------------------------------------------
+        if menu_players:
+            eligible = [p for p in menu_players if p["level"] >= MIN_LEVEL]
+            if not eligible:
+                st.checked.add(tid)
+                names = ", ".join(f"{p['name']} {p['level']}" for p in menu_players)
+                say(f"{ic('skip')} {paint('skipped', 'grey', 'bold')}  everyone here is below level {MIN_LEVEL}  "
+                    f"{paint('(' + names + ')', 'grey')}")
+                debug(f"[SKIP] tag {tid}: all menu people below MIN_LEVEL {MIN_LEVEL}: {names}")
+                park_mouse(px, py)
+                time.sleep(CHECK_PAUSE)
+                continue
+        else:
+            say(f"{ic('warn')} {paint('could not read the right-click menu', 'yellow')} -> levels unknown, "
+                "level filter NOT applied for this click", "WARN")
+
+        debug(f"[WAIT] watching the scouting window for up to {SCOUT_WAIT}s ...")
         after, changed = wait_for_name_change(before)
 
         changed_items = read_changed_entries(before, after) if changed else []
         if changed and not changed_items:
-            log("[WARN] scouting window changed, but no name box contains the change")
+            debug("[WARN] scouting window changed, but no name box contains the change")
 
         if not changed_items:
             st.no_change_streak += 1
-            log(f"[RESULT] NO name change for '{tag_name or '?'}' (tag {tid}) "
-                f"-> moving on ({st.no_change_streak} in a row)")
+            say(f"{ic('none')} {paint('no name change', 'yellow')} for {tag_name or '?'}  → next player"
+                + (paint(f"   ({st.no_change_streak} in a row)", "yellow") if st.no_change_streak >= 3 else ""))
+            debug(f"[RESULT] NO name change for '{tag_name or '?'}' (tag {tid}) -> {st.no_change_streak} in a row")
             park_mouse(px, py)
             if st.no_change_streak >= MAX_NO_CHANGE_STREAK:
                 alert_and_wait(f"{st.no_change_streak} clicks in a row without a name change "
@@ -1028,24 +1319,31 @@ def main_loop():
 
         scout_items = [{"color": c, "box": b, "name": read_scout_name(after, b)} for (_, c, b) in changed_items]
         results = pair_results(menu_players, scout_items)
-        record_check(st, target, tag_name, menu_players, results)
+        active = [r for r in results if not r["skipped"]]
+        st.total_checked += len(active)
+        for r in active:
+            st.color_counts[r["color"]] = st.color_counts.get(r["color"], 0) + 1
 
-        greens = [r for r in results if r["color"] == "green"]
+        say(render_check_box(tag_name, menu_players, results))
+        log_check_details(st, target, tag_name, menu_players, menu_raw, results, changed_items)
+        if menu_players and len(menu_players) != len(results):
+            debug(f"[WARN] menu shows {len(menu_players)} people but {len(results)} scouting box(es) changed")
+
+        greens = [r for r in active if r["color"] == "green"]
         if greens:
-            log("*" * 70)
-            for r in greens:
-                lvl = r["level"] if r["level"] is not None else "? (not read - the menu is open, look at it)"
-                log(f"*** TARGET FOUND (GREEN): {result_name(r, tag_name)}   LEVEL: {lvl}")
-            if len(results) > 1:
-                log(f"*** (this was a stack of {len(results)}; others: "
-                    f"{[(result_name(r), r['color']) for r in results if r['color'] != 'green']})")
-            log("*" * 70)
+            bar = paint(("█" if USE_EMOJI else "#") * 60, "green", "bold")
+            rows = "\n".join(
+                f"   {ic('green')} {paint(result_name(r, tag_name), 'green', 'bold')}   level "
+                f"{r['level'] if r['level'] is not None else '? (look at the open menu)'}" for r in greens)
+            others = [f"{result_name(r)} ({r['color']})" for r in results if r not in greens]
+            extra = f"\n   (rest of the stack: {', '.join(others)})" if others else ""
+            blank()
+            say(f"{bar}\n{paint(ic('alert') + '  TARGET FOUND  (GREEN)', 'green', 'bold')}\n{rows}{extra}\n{bar}", "TARGET")
             who = ", ".join(f"{result_name(r, tag_name)} (level {r['level'] if r['level'] is not None else '?'})"
                             for r in greens)
             alert_and_wait(f"TARGET FOUND: {who} - green border! Bot stopped. "
                            "The right-click menu is still open on the player(s).")
 
-        log(f"[NEXT] colors {[r['color'] for r in results]} -> not the target, next player")
         park_mouse(px, py)
         time.sleep(CHECK_PAUSE)
 
@@ -1055,14 +1353,16 @@ def main_loop():
 # =====================================================================================
 
 def alarm_test():
-    log("[ALARM-TEST] playing the alarm once and sending a push message...")
+    say("[ALARM-TEST] playing the alarm once and sending a push message...")
     push_notify("[scout bot] alarm test")
     play_alarm_once()
-    log("[ALARM-TEST] done")
+    say("[ALARM-TEST] done")
 
 
 def main():
-    args = sys.argv[1:]
+    setup_terminal()
+    args, overrides = apply_overrides(sys.argv[1:])
+    debug(f"[START] scout_bot v{VERSION} on {pc_name()} | overrides: {overrides or 'none'}")
 
     modes = {
         "--show": live_view, "--step2": preview_tags, "--dry": dry_run, "--clicktest": click_test,
@@ -1075,19 +1375,20 @@ def main():
             fn()
             return
     if "--hop-once" in args:
-        log("Click into RuneLite now. Hopping in 5 s...")
+        say("Click into RuneLite now. Hopping in 5 s...")
         time.sleep(5)
         sys.exit(0 if hop_world() else 1)
 
     try:
-        print("Click into RuneLite now. Starting in 5 s (slam the mouse into a corner to abort)...")
+        print_banner(overrides)
+        print("Click into RuneLite now. Starting in 5 s (slam the mouse into a corner to abort)...", flush=True)
         time.sleep(5)
         startup_checks()
         main_loop()
     except pyautogui.FailSafeException:
-        log("[STOP] fail-safe triggered (mouse in a corner). Exiting.")
+        say(f"{ic('stop')} fail-safe triggered (mouse in a corner). Exiting.")
     except Exception as e:
-        log(traceback.format_exc())
+        debug(traceback.format_exc())
         alert_and_wait(f"Unexpected error: {type(e).__name__}: {e}")
 
 
@@ -1095,4 +1396,4 @@ if __name__ == "__main__":
     try:
         main()
     except KeyboardInterrupt:
-        log("[STOP] stopped by you (Ctrl+C).")
+        say(f"{ic('stop')} stopped by you (Ctrl+C).")
