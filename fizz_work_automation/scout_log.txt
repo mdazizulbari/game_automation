@@ -1576,3 +1576,46 @@
 2026-10-05 19:20:20  [HOP] sending hotkey (Ctrl+Shift+Right)...
 2026-10-05 19:20:22  [HOP] saw 'Please wait...' box, waiting for 'Loading' box
 2026-10-05 19:20:25  [STOP] stopped by you (Ctrl+C).
+2026-10-06 10:57:48  [OCR] READY (Tesseract 5.4.0.20240606). Names and levels can be read.
+2026-10-06 10:57:48  [START] running. Ctrl+C or slam the mouse into a screen corner to stop.
+2026-10-06 10:57:48  [START] rules: hop if players < 1 or > 5
+2026-10-06 10:57:49  [LOOP] 3 player tag(s) on screen | checked list size: 0
+2026-10-06 10:57:49  [SEE]  tag e17ac1f5 at x=192 y=82  -> attempts 0/2
+2026-10-06 10:57:49  [SEE]  tag 4bdb4f90 at x=207 y=159  -> attempts 0/2
+2026-10-06 10:57:49  [SEE]  tag 7fc0cda3 at x=208 y=184  -> attempts 0/2
+2026-10-06 10:57:49  [WORLD] 3 player(s) = within the limit, I will check them one by one
+2026-10-06 10:57:49  [CLICK] checking 'SopitsON' (tag e17ac1f5) attempt 1/2, double right-click at (256, 199)
+2026-10-06 10:57:50  [WAIT] watching the scouting window for up to 3.0s ...
+2026-10-06 10:57:53  +--------------------------- PLAYER CHECKED ---------------------------
+2026-10-06 10:57:53  | #1  (world #1)   tag id: e17ac1f5
+2026-10-06 10:57:53  | name from head tag (game)  : SopitsON
+2026-10-06 10:57:53  | name from right-click menu : ?
+2026-10-06 10:57:53  | name in SCOUTING window    : SopitaON
+2026-10-06 10:57:53  | names compare              : MATCH
+2026-10-06 10:57:53  | level (right-click menu)   : ?
+2026-10-06 10:57:53  | border color               : WHITE   (changed pixels in box: 347)
+2026-10-06 10:57:53  | totals so far              : {'white': 1}
+2026-10-06 10:57:53  +----------------------------------------------------------------------
+2026-10-06 10:57:53  [NEXT] white border -> not the target, next player
+2026-10-06 10:57:55  [LOOP] 2 player tag(s) on screen | checked list size: 1
+2026-10-06 10:57:55  [SEE]  tag 9cdf5ae4 at x=249 y=159  -> attempts 0/2
+2026-10-06 10:57:55  [SEE]  tag 0331ff06 at x=208 y=184  -> attempts 0/2
+2026-10-06 10:57:55  [CLICK] checking 'Beanaek' (tag 9cdf5ae4) attempt 1/2, double right-click at (315, 286)
+2026-10-06 10:57:56  [WAIT] watching the scouting window for up to 3.0s ...
+2026-10-06 10:57:59  +--------------------------- PLAYER CHECKED ---------------------------
+2026-10-06 10:57:59  | #2  (world #1)   tag id: 9cdf5ae4
+2026-10-06 10:57:59  | name from head tag (game)  : Beanaek
+2026-10-06 10:57:59  | name from right-click menu : ?
+2026-10-06 10:57:59  | name in SCOUTING window    : ?
+2026-10-06 10:57:59  | names compare              : unknown
+2026-10-06 10:57:59  | level (right-click menu)   : 122
+2026-10-06 10:57:59  | border color               : GREEN   (changed pixels in box: 1062)
+2026-10-06 10:57:59  | totals so far              : {'white': 1, 'green': 1}
+2026-10-06 10:57:59  +----------------------------------------------------------------------
+2026-10-06 10:57:59  **********************************************************************
+2026-10-06 10:57:59  *** TARGET FOUND (GREEN): Beanaek   LEVEL: 122
+2026-10-06 10:57:59  *** raw menu text: '-eBoxTruck(level-122) oxTruck_(level-122) thBoxTruck(level-122)_ 3oxTruck(level-122) ateBoxTruck(level-122) joxTruck(level-122) anraa_(level-120) thKanraa_(level-120) anraa_(level-120) ateKanraa_(level-120) anraa_flaunl-17M1'
+2026-10-06 10:57:59  **********************************************************************
+2026-10-06 10:57:59  [ALERT] TARGET FOUND: Beanaek (level 122) - green border! Bot stopped. The right-click menu is still open on the player.
+2026-10-06 10:57:59  [ALERT] bot is PAUSED (no clicks, no hops). The alarm repeats until you press Ctrl+C.
+2026-10-06 10:58:18  [STOP] stopped by you (Ctrl+C).

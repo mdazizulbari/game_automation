@@ -1,19 +1,23 @@
 # =====================================================================================
-#  scout_bot.py  -  steps 1-6 in ONE file   (VERSION 3: terminal-only reporting)
+#  scout_bot.py  -  steps 1-6 in ONE file   (VERSION 4: stacked players + fixed OCR)
 #
-#  Everything marked  "# NEW:"  or  "# CHANGED:"  or  "# REMOVED:"  is what I modified this time.
+#  What is new in version 4 (marked "# V4:" in the code):
+#   * The right-click menu is now read from a bigger area centered on the click, and with a
+#     text-color filter (menu text is always pure bright colors), so ALL people in it are read.
+#   * The scouting window boxes have TWO lines (label + name). Now the LAST line is read as the name.
+#   * Stacked players (many people standing on one tile = ONE tag on screen): after the double
+#     right-click, the menu gives every person's name + level, the scouting window changes for
+#     several boxes at once, and each box is matched to its menu entry (by name, else by order).
+#   * Any GREEN box inside a stack triggers the alarm, and the alarm names the right person.
+#   * New test mode:  --menu-test
+#
 #  Output files: ONLY scout_log.txt (everything printed in the terminal is appended there).
 #
-#  YOUR RULES:
-#   1. Count the players on screen (cyan name tags).
-#   2. No players, or more than MAX_PLAYERS -> hop (Ctrl+Shift+Right) and wait until the
-#      "Please wait" / "Loading - please wait." boxes are gone.
-#   3. Otherwise check players one by one: double right-click the body, watch the scouting
-#      window for a NAME CHANGE.
-#   4. Name changed -> remember the player (never check again).
-#        border white/red -> next player.   border GREEN -> ALARM and stop everything.
-#   5. No name change -> next player.   Nobody left to check -> hop.
-#   6. Anything unexpected -> ALARM and stop.
+#  REQUIREMENTS (Windows only: the script uses ctypes.windll and winsound)
+#   Python 3.10+  https://www.python.org/downloads/   (tick "Add python.exe to PATH")
+#   Tesseract OCR (program):   winget install --id UB-Mannheim.TesseractOCR -e
+#   Python packages:           python -m pip install opencv-python numpy pyautogui pytesseract pillow
+#   Optional (mp3 alarm only): python -m pip install pygame        (a .wav alarm needs nothing extra)
 #
 #  MODES:
 #   python scout_bot.py                real loop (5 s countdown first)
@@ -26,7 +30,8 @@
 #   python scout_bot.py --record-hop   STEP 4  record a hop you do by hand (prints box widths)
 #   python scout_bot.py --step5        STEP 5  list the scouting window's boxes + colors
 #   python scout_bot.py --watch-scout  STEP 5  click players by hand; prints name changes + color
-#   python scout_bot.py --ocr-test     test name reading (tags, scouting boxes, right-click menu)
+#   python scout_bot.py --ocr-test     test name reading (tags, scouting boxes, menu at the mouse)
+#   python scout_bot.py --menu-test    V4: right-click a player/stack by hand, parse the menu
 #   python scout_bot.py --alarm-test   test the alarm sound and push notification
 # =====================================================================================
 
@@ -34,7 +39,7 @@ import ctypes
 import hashlib
 import json
 import os
-import re                       # NEW: to pull the level out of the right-click menu text
+import re
 import sys
 import time
 import traceback
@@ -52,7 +57,7 @@ pyautogui.FAILSAFE = True   # slam the mouse into a screen corner = emergency st
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 LOG_FILE = os.path.join(BASE_DIR, "scout_log.txt")      # the ONLY file this script writes
-# REMOVED: CHECKS_CSV, evidence/ pictures, checked_tags/ pictures, target_*.png, debug_*.png
+                                                         # (plus ocr_debug_*.png if you switch on DEBUG_SAVE_OCR_IMAGES)
 
 
 # =====================================================================================
@@ -130,13 +135,21 @@ DISCORD_WEBHOOK_URL = ""
 NTFY_TOPIC = ""
 
 # ---- name reading (OCR) --------------------------------------------------------------
-# Needs: 1) Tesseract installed on the machine running the script  2) pip install pytesseract
 OCR_ENABLED = True
 TESSERACT_CMD = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
 NAME_MATCH_RATIO = 0.6
-# NEW: the right-click menu is read around the click point (name + level live there).
-# (left offset, top offset, width, height) relative to the click point, in screen pixels.
-MENU_BOX = (-60, -40, 300, 170)
+
+# V4: right-click menu reading.
+# The OSRS menu is drawn roughly CENTERED on the mouse and goes DOWN, and it gets taller with every
+# person in a stack (about 75 px per person). Offsets are relative to the click point, screen pixels.
+# (left offset, top offset, width, height)
+MENU_BOX = (-190, -40, 380, 400)
+MENU_SCALE = 3                  # upscale factor before OCR
+MENU_TEXT_THRESHOLD = 225       # menu text is pure bright colors (max channel ~255). Lower it if text is missed,
+                                # raise it if scenery noise appears (see DEBUG_SAVE_OCR_IMAGES)
+MENU_RENDER_WAIT = 0.25         # seconds to let the menu draw before reading it
+MENU_READ_RETRIES = 2
+DEBUG_SAVE_OCR_IMAGES = False   # True = saves ocr_debug_menu.png / ocr_debug_scout.png (what Tesseract sees)
 
 
 # =====================================================================================
@@ -251,7 +264,7 @@ _ocr_warned = False
 
 
 def ocr_status():
-    """NEW: tells you at startup whether name reading works. Returns True/False."""
+    """Tells you at startup whether name reading works. Returns True/False."""
     if not OCR_ENABLED:
         log("[OCR] switched OFF in the config. Names/levels will show '?'.")
         return False
@@ -263,14 +276,15 @@ def ocr_status():
         return True
     except Exception as e:
         log(f"[OCR] NOT WORKING -> names and levels will show '?'   ({type(e).__name__}: {e})")
-        log("[OCR] FIX: install Tesseract for Windows (UB-Mannheim build), run 'pip install pytesseract', "
-            "and if needed set TESSERACT_CMD in the config.")
+        log("[OCR] FIX: install Tesseract (winget install --id UB-Mannheim.TesseractOCR -e), "
+            "run 'python -m pip install pytesseract', and check TESSERACT_CMD in the config.")
         return False
 
 
-def ocr_text(img, use_cyan_mask=False, psm=7):
-    """Reads text in a small image. Returns '' if OCR is off/missing/unreadable.
-    CHANGED: added psm (6 = several lines, used for the menu) and ( ) in the allowed characters."""
+def _ocr_raw(img, use_cyan_mask=False, psm=7, scale=4, bright_thresh=None, debug_name=None):
+    """V4: core OCR. Returns the text WITH line breaks ('' if OCR is off/missing/unreadable).
+    bright_thresh: keep only pixels whose brightest color channel >= this value (used for the menu,
+    whose text is always a pure bright color on a dark box)."""
     global _ocr_warned
     if not OCR_ENABLED:
         return ""
@@ -278,21 +292,36 @@ def ocr_text(img, use_cyan_mask=False, psm=7):
         import pytesseract
         if TESSERACT_CMD:
             pytesseract.pytesseract.tesseract_cmd = TESSERACT_CMD
-        gray = cyan_mask(img) if use_cyan_mask else cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-        gray = cv2.resize(gray, None, fx=4, fy=4, interpolation=cv2.INTER_CUBIC)
-        _, th = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
-        if th.mean() < 127:                                   # tesseract likes dark text on white
-            th = 255 - th
+        if use_cyan_mask:
+            gray = cyan_mask(img)
+        elif bright_thresh is not None:
+            gray = (img.max(axis=2) >= bright_thresh).astype(np.uint8) * 255
+        else:
+            gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+        gray = cv2.resize(gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
+        if bright_thresh is not None:
+            _, th = cv2.threshold(gray, 128, 255, cv2.THRESH_BINARY)
+            th = 255 - th                                      # text is white on black here -> black on white
+        else:
+            _, th = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+            if th.mean() < 127:                                # tesseract likes dark text on white
+                th = 255 - th
         th = cv2.copyMakeBorder(th, 10, 10, 10, 10, cv2.BORDER_CONSTANT, value=255)
-        text = pytesseract.image_to_string(
+        if DEBUG_SAVE_OCR_IMAGES and debug_name:
+            cv2.imwrite(os.path.join(BASE_DIR, f"ocr_debug_{debug_name}.png"), th)
+        return pytesseract.image_to_string(
             th, config=f"--psm {psm} -c tessedit_char_whitelist="
                        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-()\\ ")
-        return " ".join(text.split())
     except Exception as e:
         if not _ocr_warned:
             log(f"[OCR] read failed ({type(e).__name__}: {e}). Names will show '?'.")
             _ocr_warned = True
         return ""
+
+
+def ocr_text(img, use_cyan_mask=False, psm=7):
+    """Reads text in a small image as ONE line. Returns '' if unreadable."""
+    return " ".join(_ocr_raw(img, use_cyan_mask=use_cyan_mask, psm=psm).split())
 
 
 def norm_name(s):
@@ -306,25 +335,76 @@ def compare_names(a, b):
     return "MATCH" if difflib.SequenceMatcher(None, a, b).ratio() >= NAME_MATCH_RATIO else "DIFFERENT"
 
 
-def read_menu(px, py):
-    """NEW: reads the open right-click menu ('Follow shrimpathon (level-124)').
-    Returns (name or '', level or None, raw_text). The menu text is bigger than the tag, so it is
-    the most reliable place to read the name, and it is the ONLY place that shows the level."""
+# ---- V4: scouting window name -------------------------------------------------------
+
+def read_scout_name(img, box):
+    """V4: each scouting box has TWO lines: a label ('SHADOW TBOW', 'No good items', 'IN LEECHLIST!')
+    and under it the player name. So we read the box as several lines and keep the LAST one."""
+    x, y, w, h = box
+    inner = img[y + 3:y + h - 3, x + 3:x + w - 6]
+    if inner.size == 0:
+        return ""
+    raw = _ocr_raw(inner, psm=6, debug_name="scout")
+    lines = [" ".join(l.split()) for l in raw.splitlines() if l.strip()]
+    lines = [l for l in lines if norm_name(l)]
+    return lines[-1] if lines else ""
+
+
+# ---- V4: right-click menu -----------------------------------------------------------
+
+_MENU_RE = re.compile(
+    r"(?:Walk\s*here|Follow|Trade\s*with|Lookup|Investigate|Report)\s*(.+?)\s*\(\s*level\W{0,3}(\d{1,3})", re.I)
+
+
+def parse_menu_text(raw):
+    """V4: turns the OCR text of the menu into [{'name':..., 'level':...}, ...] in menu order (top to bottom).
+    Every person has 5-6 lines in the menu; we keep each person once."""
+    players = []
+    for line in raw.splitlines():
+        m = _MENU_RE.search(line)
+        if not m:
+            continue
+        name = m.group(1).strip(" _-")
+        level = int(m.group(2))
+        key = norm_name(name)
+        if not key:
+            continue
+        same = False
+        for p in players:
+            k2 = norm_name(p["name"])
+            if k2 == key or (p["level"] == level and difflib.SequenceMatcher(None, k2, key).ratio() >= 0.8):
+                same = True
+                break
+        if not same:
+            players.append({"name": name, "level": level})
+    return players
+
+
+def read_menu(px, py, retries=None):
+    """V4: reads the open right-click menu around the click point.
+    Returns (players, raw_one_line). players = [{'name', 'level'}, ...] top to bottom."""
+    retries = MENU_READ_RETRIES if retries is None else retries
     sw, sh = pyautogui.size()
     x0 = max(0, px + MENU_BOX[0])
     y0 = max(0, py + MENU_BOX[1])
     w = min(MENU_BOX[2], sw - x0)
     h = min(MENU_BOX[3], sh - y0)
-    raw = ocr_text(grab((x0, y0, w, h)), psm=6)
-    name, level = "", None
-    m = re.search(r"(?:Follow|Trade with|Lookup|Investigate|Report)\s+(.+?)\s*\(\s*level\W{0,3}(\d{1,3})", raw, re.I)
-    if m:
-        name, level = m.group(1).strip(), int(m.group(2))
-    else:
-        m = re.search(r"level\W{0,3}(\d{1,3})", raw, re.I)
-        if m:
-            level = int(m.group(1))
-    return name, level, raw
+    players, raw = [], ""
+    for _ in range(retries + 1):
+        raw = _ocr_raw(grab((x0, y0, w, h)), psm=6, scale=MENU_SCALE,
+                       bright_thresh=MENU_TEXT_THRESHOLD, debug_name="menu")
+        players = parse_menu_text(raw)
+        if players or not raw.strip():
+            break
+        time.sleep(0.3)
+    return players, " | ".join(l.strip() for l in raw.splitlines() if l.strip())
+
+
+def describe_menu(players, raw):
+    if players:
+        return f"{len(players)} person(s): " + "  |  ".join(
+            f"{i + 1}. {p['name']} (lvl {p['level']})" for i, p in enumerate(players))
+    return f"could not read any person (raw OCR: '{raw[:200]}')"
 
 
 def ocr_test():
@@ -338,12 +418,24 @@ def ocr_test():
     entries = find_entries(scout)
     log(f"[OCR-TEST] {len(entries)} scouting box(es):")
     for (x, y, w, h, color) in entries:
-        log(f"   {color:5s} box OCR reads: '{ocr_text(scout[y + 3:y + h - 3, x + 3:x + w - 3]) or '?'}'")
+        log(f"   {color:5s} box name reads: '{read_scout_name(scout, (x, y, w, h)) or '?'}'")
     px, py = pyautogui.position()
-    name, level, raw = read_menu(px, py)
-    log(f"[OCR-TEST] menu around the mouse ({px},{py}): name='{name or '?'}' level={level if level is not None else '?'}")
-    log(f"[OCR-TEST] raw menu text: '{raw}'")
-    log("[OCR-TEST] Tip: right-click a player, keep the menu open, run this again within 5 s of the click.")
+    players, raw = read_menu(px, py, retries=0)
+    log(f"[OCR-TEST] menu around the mouse ({px},{py}): {describe_menu(players, raw)}")
+    log("[OCR-TEST] For the menu use:  python scout_bot.py --menu-test")
+
+
+def menu_test():
+    """V4: right-click a player (or a stack) by hand within 8 s, keep the mouse still, and see how the menu parses."""
+    ocr_status()
+    log("[MENU-TEST] In 8 s I read the menu around the mouse. Right-click a player/stack in the game NOW "
+        "and do not move the mouse.")
+    time.sleep(8)
+    px, py = pyautogui.position()
+    players, raw = read_menu(px, py)
+    log(f"[MENU-TEST] mouse at ({px},{py}): {describe_menu(players, raw)}")
+    if DEBUG_SAVE_OCR_IMAGES:
+        log("[MENU-TEST] saved what Tesseract saw to ocr_debug_menu.png")
 
 
 # =====================================================================================
@@ -442,7 +534,6 @@ def park_mouse(px, py):
 
 
 def dry_run():
-    """CHANGED: prints everything in the terminal, no picture saved."""
     tags, count = detect_players()
     log(f"[DRY] {count} tag(s), ids: {[t['id'] for t in tags]}")
     if count < MIN_PLAYERS:
@@ -471,8 +562,9 @@ def click_test():
     log(f"[CLICKTEST] double right-click at ({px}, {py}) in 3 s ...")
     time.sleep(3)
     double_right_click(px, py)
-    name, level, raw = read_menu(px, py)                      # NEW: shows what the menu reads as
-    log(f"[CLICKTEST] menu says: name='{name or '?'}' level={level if level is not None else '?'}")
+    time.sleep(MENU_RENDER_WAIT)
+    players, raw = read_menu(px, py)
+    log(f"[CLICKTEST] menu: {describe_menu(players, raw)}")
     log("[CLICKTEST] done. Is a right-click menu open? Did the scouting window react?")
     time.sleep(4)
     park_mouse(px, py)
@@ -629,7 +721,6 @@ def monitor_hop():
 
 
 def record_hop(seconds=20):
-    """CHANGED: only prints box widths now (the montage picture is REMOVED)."""
     log(f"[RECORD] {seconds}s. Hop by hand within the next 20 s.")
     time.sleep(2)
     t0, last_w = time.time(), -99
@@ -688,27 +779,36 @@ def wait_for_name_change(before):
     return before, False
 
 
-def read_changed_entry(before, after):
+def _overlap_ratio(a, b):
+    ax, ay, aw, ah = a
+    bx, by, bw, bh = b
+    ix = max(0, min(ax + aw, bx + bw) - max(ax, bx))
+    iy = max(0, min(ay + ah, by + bh) - max(ay, by))
+    return (ix * iy) / float(min(aw * ah, bw * bh) or 1)
+
+
+def read_changed_entries(before, after):
+    """V4: returns ALL scouting boxes that changed, top to bottom: [(changed_pixels, color, (x,y,w,h)), ...].
+    One box = one person. A stack of 3 people changes 3 boxes at once."""
     changed = changed_mask_between(before, after)
-    entries = find_entries(after)
-    best = None
-    for (x, y, w, h, color) in entries:
+    cands = []
+    for (x, y, w, h, color) in find_entries(after):
         n = int(changed[y:y + h, x:x + w].sum())
-        if n >= MIN_CHANGED_PIXELS and (best is None or n > best[0]):
-            best = (n, color, (x, y, w, h))
-    if best:
-        return best[1], best[2], entries
-    return None, None, entries
+        if n >= MIN_CHANGED_PIXELS:
+            cands.append((n, color, (x, y, w, h)))
+    cands.sort(key=lambda c: -c[0])
+    kept = []
+    for c in cands:                                   # drop duplicates (same box found by two color masks)
+        if all(_overlap_ratio(c[2], k[2]) < 0.5 for k in kept):
+            kept.append(c)
+    return sorted(kept, key=lambda c: c[2][1])
 
-
-# REMOVED: save_name_change_debug (it only saved pictures)
 
 def describe_scout():
-    """CHANGED: prints the boxes in the terminal, saves no pictures."""
     img = grab(SCOUT_REGION)
     entries = find_entries(img)
     for (x, y, w, h, name) in entries:
-        log(f"{name:5s} box x={x} y={y} w={w} h={h}  OCR name: '{ocr_text(img[y + 3:y + h - 3, x + 3:x + w - 3]) or '?'}'")
+        log(f"{name:5s} box x={x} y={y} w={w} h={h}  name: '{read_scout_name(img, (x, y, w, h)) or '?'}'")
     log(f"[STEP5] capture size {img.shape[1]}x{img.shape[0]}; boxes top to bottom: {[e[4] for e in entries]}")
 
 
@@ -718,47 +818,90 @@ def watch_scout():
     while True:
         after, changed = wait_for_name_change(before)
         if changed:
-            color, box, entries = read_changed_entry(before, after)
-            log(f"[WATCH] name change -> border: {color}")
+            items = read_changed_entries(before, after)
+            log("[WATCH] name change -> " + ", ".join(
+                f"{c.upper()}: '{read_scout_name(after, b) or '?'}'" for (_, c, b) in items))
             before = after
 
 
 # =====================================================================================
-#  CHECK REPORT (terminal + scout_log.txt only)
+#  V4: MATCHING scouting boxes <-> menu entries, and the CHECK REPORT
 # =====================================================================================
 
-def record_check(st, tag, color, scout_box, before, after, tag_name, menu_name, level):
-    """CHANGED: prints ALL info as a block. No CSV, no pictures. Returns the best known player name."""
-    x, y, w, h = scout_box
-    scout_name = ocr_text(after[y + 3:y + h - 3, x + 3:x + w - 3])      # inner part, border excluded
-    changed_px = int(changed_mask_between(before, after)[y:y + h, x:x + w].sum())
+def pair_results(menu_players, scout_items):
+    """V4: for every changed scouting box find the person in the right-click menu.
+    1) best name similarity (>= NAME_MATCH_RATIO), 2) leftovers paired by ORDER if the counts are equal.
+    Returns a list of dicts, one per scouting box (top to bottom)."""
+    assign = {}                                           # scout index -> (menu index, how)
+    used = set()
+    pairs = []
+    for si, s in enumerate(scout_items):
+        for mi, m in enumerate(menu_players):
+            a, b = norm_name(s["name"]), norm_name(m["name"])
+            if a and b:
+                pairs.append((difflib.SequenceMatcher(None, a, b).ratio(), si, mi))
+    pairs.sort(reverse=True)
+    for ratio, si, mi in pairs:
+        if ratio < NAME_MATCH_RATIO:
+            break
+        if si in assign or mi in used:
+            continue
+        assign[si] = (mi, "MATCH")
+        used.add(mi)
+    left_s = [i for i in range(len(scout_items)) if i not in assign]
+    left_m = [i for i in range(len(menu_players)) if i not in used]
+    if left_s and len(left_s) == len(left_m):
+        for si, mi in zip(left_s, left_m):
+            assign[si] = (mi, "BY ORDER")
+            used.add(mi)
 
-    best_game_name = menu_name or tag_name                               # menu text is the most readable
-    verdict = compare_names(best_game_name, scout_name)
+    results = []
+    for si, s in enumerate(scout_items):
+        mi, how = assign.get(si, (None, "NO MENU ENTRY"))
+        results.append({
+            "color": s["color"],
+            "scout_name": s["name"],
+            "menu_index": mi,
+            "menu_name": menu_players[mi]["name"] if mi is not None else "",
+            "level": menu_players[mi]["level"] if mi is not None else None,
+            "how": how,
+        })
+    return results
 
-    st.total_checked += 1
-    st.color_counts[color] = st.color_counts.get(color, 0) + 1
 
-    log("+--------------------------- PLAYER CHECKED ---------------------------")
-    log(f"| #{st.total_checked}  (world #{st.worlds_visited})   tag id: {tag['id']}")
-    log(f"| name from head tag (game)  : {tag_name or '?'}")
-    log(f"| name from right-click menu : {menu_name or '?'}")
-    log(f"| name in SCOUTING window    : {scout_name or '?'}")
-    log(f"| names compare              : {verdict}")
-    log(f"| level (right-click menu)   : {level if level is not None else '?'}")
-    log(f"| border color               : {color.upper()}   (changed pixels in box: {changed_px})")
-    log(f"| totals so far              : {st.color_counts}")
-    log("+----------------------------------------------------------------------")
-    if verdict == "DIFFERENT":
-        log("[WARN] The names look DIFFERENT. Possible wrong player, or bad OCR.")
-    return best_game_name or scout_name or tag["id"], scout_name
+def result_name(r, fallback=""):
+    return r["menu_name"] or r["scout_name"] or fallback or "?"
+
+
+def record_check(st, tag, tag_name, menu_players, results):
+    """V4: prints ALL info as a block (one line per person for stacks)."""
+    st.total_checked += len(results)
+    for r in results:
+        st.color_counts[r["color"]] = st.color_counts.get(r["color"], 0) + 1
+
+    log("+--------------------------- PLAYER(S) CHECKED ---------------------------")
+    log(f"| world #{st.worlds_visited}   tag id: {tag['id']}   name read from head tag: {tag_name or '?'}")
+    log(f"| people in the right-click menu: {len(menu_players)}   |   scouting boxes changed: {len(results)}")
+    for i, r in enumerate(results, 1):
+        lvl = r["level"] if r["level"] is not None else "?"
+        log(f"| {i}) {r['color'].upper():5s} | menu: {r['menu_name'] or '?'} (lvl {lvl}) "
+            f"| scouting: {r['scout_name'] or '?'} | pairing: {r['how']}")
+    used = {r["menu_index"] for r in results if r["menu_index"] is not None}
+    missing = [p["name"] for i, p in enumerate(menu_players) if i not in used]
+    if missing:
+        log(f"| in the menu but NO scouting change: {missing}")
+    log(f"| totals so far: {st.color_counts}   (people checked: {st.total_checked})")
+    log("+--------------------------------------------------------------------------")
+    if menu_players and len(menu_players) != len(results):
+        log(f"[WARN] menu shows {len(menu_players)} people but {len(results)} scouting box(es) changed "
+            "(already-scouted names don't change the window; or OCR missed someone)")
+    if not menu_players:
+        log("[WARN] could not read the right-click menu (levels unknown). Try --menu-test and DEBUG_SAVE_OCR_IMAGES.")
 
 
 # =====================================================================================
 #  STEP 6 - the main loop
 # =====================================================================================
-
-# REMOVED: remember_tag (it only saved pictures)
 
 def pick_target(tags, st):
     candidates = [t for t in tags
@@ -793,7 +936,7 @@ def startup_checks():
         alert_and_wait("GAME_REGION looks black at startup")
     if grab(SCOUT_REGION).mean() < BLACK_SCREEN_MEAN:
         alert_and_wait("SCOUT_REGION looks black at startup (scouting window not visible?)")
-    ocr_status()                                             # NEW: shows right away if names can be read
+    ocr_status()
 
 
 def main_loop():
@@ -857,16 +1000,20 @@ def main_loop():
             f"attempt {attempt + 1}/{MAX_ATTEMPTS_PER_PLAYER}, double right-click at ({px}, {py})")
         before = grab(SCOUT_REGION)
         double_right_click(px, py)
+
+        # V4: read the menu right away (everybody standing on this tile is listed in it)
+        time.sleep(MENU_RENDER_WAIT)
+        menu_players, menu_raw = read_menu(px, py)
+        log(f"[MENU] {describe_menu(menu_players, menu_raw)}")
+
         log(f"[WAIT] watching the scouting window for up to {SCOUT_WAIT}s ...")
         after, changed = wait_for_name_change(before)
 
-        color, box = None, None
-        if changed:
-            color, box, entries = read_changed_entry(before, after)
-            if color is None:
-                log("[WARN] scouting window changed, but no name box contains the change")   # CHANGED: no picture saved
+        changed_items = read_changed_entries(before, after) if changed else []
+        if changed and not changed_items:
+            log("[WARN] scouting window changed, but no name box contains the change")
 
-        if color is None:
+        if not changed_items:
             st.no_change_streak += 1
             log(f"[RESULT] NO name change for '{tag_name or '?'}' (tag {tid}) "
                 f"-> moving on ({st.no_change_streak} in a row)")
@@ -879,21 +1026,26 @@ def main_loop():
         st.no_change_streak = 0
         st.checked.add(tid)
 
-        # NEW: the right-click menu is still open here, so read name + level from it
-        menu_name, level, menu_raw = read_menu(px, py)
-        player_name, scout_name = record_check(st, target, color, box, before, after, tag_name, menu_name, level)
+        scout_items = [{"color": c, "box": b, "name": read_scout_name(after, b)} for (_, c, b) in changed_items]
+        results = pair_results(menu_players, scout_items)
+        record_check(st, target, tag_name, menu_players, results)
 
-        if color == "green":
-            # CHANGED: no pictures saved. Everything goes to the terminal and the log.
-            lvl = level if level is not None else "? (could not read - the menu is open, look at it)"
+        greens = [r for r in results if r["color"] == "green"]
+        if greens:
             log("*" * 70)
-            log(f"*** TARGET FOUND (GREEN): {player_name}   LEVEL: {lvl}")
-            log(f"*** raw menu text: '{menu_raw}'")
+            for r in greens:
+                lvl = r["level"] if r["level"] is not None else "? (not read - the menu is open, look at it)"
+                log(f"*** TARGET FOUND (GREEN): {result_name(r, tag_name)}   LEVEL: {lvl}")
+            if len(results) > 1:
+                log(f"*** (this was a stack of {len(results)}; others: "
+                    f"{[(result_name(r), r['color']) for r in results if r['color'] != 'green']})")
             log("*" * 70)
-            alert_and_wait(f"TARGET FOUND: {player_name} (level {level if level is not None else '?'}) "
-                           "- green border! Bot stopped. The right-click menu is still open on the player.")
+            who = ", ".join(f"{result_name(r, tag_name)} (level {r['level'] if r['level'] is not None else '?'})"
+                            for r in greens)
+            alert_and_wait(f"TARGET FOUND: {who} - green border! Bot stopped. "
+                           "The right-click menu is still open on the player(s).")
 
-        log(f"[NEXT] {color} border -> not the target, next player")
+        log(f"[NEXT] colors {[r['color'] for r in results]} -> not the target, next player")
         park_mouse(px, py)
         time.sleep(CHECK_PAUSE)
 
@@ -916,6 +1068,7 @@ def main():
         "--show": live_view, "--step2": preview_tags, "--dry": dry_run, "--clicktest": click_test,
         "--monitor-hop": monitor_hop, "--record-hop": record_hop, "--step5": describe_scout,
         "--watch-scout": watch_scout, "--alarm-test": alarm_test, "--ocr-test": ocr_test,
+        "--menu-test": menu_test,
     }
     for flag, fn in modes.items():
         if flag in args:
